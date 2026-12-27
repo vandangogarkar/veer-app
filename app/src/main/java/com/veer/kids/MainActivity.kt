@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     private var currentStorySubTab = 0
     private var pendingPhotoKey: String? = null
     private var pendingRecordKey: String? = null
+    private var pendingAudioKey: String? = null
     private var recordingVoiceKey: String? = null
     private var mediaRecorder: MediaRecorder? = null
     private var mediaPlayer: MediaPlayer? = null
@@ -75,6 +76,7 @@ class MainActivity : Activity() {
         private const val KEY_FAMILY = "family_members_json"
         private const val REQ_PICK_PHOTO = 202
         private const val REQ_RECORD_AUDIO = 203
+        private const val REQ_PICK_AUDIO = 204
     }
 
     private data class LearnCard(
@@ -589,6 +591,53 @@ class MainActivity : Activity() {
 
     private fun voiceFile(key: String): File = File(filesDir, "voice_$key.m4a")
 
+    private fun getAudioKind(key: String): String =
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("audio_kind_$key", "") ?: ""
+
+    private fun setAudioKind(key: String, kind: String?) {
+        val editor = getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (kind == null) editor.remove("audio_kind_$key") else editor.putString("audio_kind_$key", kind)
+        editor.apply()
+    }
+
+    private fun launchAudioPicker(key: String) {
+        stopAllAudio()
+        pendingAudioKey = key
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQ_PICK_AUDIO)
+        } catch (_: Exception) {
+            Toast.makeText(
+                this,
+                if (isEnglish) "Could not open audio picker." else "ऑडिओ फाईल उघडता आली नाही.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun saveAudioFromUri(key: String, uri: Uri): Boolean {
+        return try {
+            val outFile = voiceFile(key)
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(outFile).use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return false
+            if (outFile.length() < 200L) {
+                outFile.delete()
+                return false
+            }
+            setAudioKind(key, "mp3")
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun stopPlayback() {
         try { tts?.stop() } catch (_: Exception) { }
         try {
@@ -644,6 +693,7 @@ class MainActivity : Activity() {
             mediaRecorder = null
             recordingVoiceKey = null
             if (savedFile.exists() && savedFile.length() > 200L) {
+                setAudioKind(key, "mom")
                 Toast.makeText(
                     this,
                     if (isEnglish) "❤️ Mom's voice saved!" else "❤️ आईचा आवाज सेव्ह झाला!",
@@ -728,17 +778,38 @@ class MainActivity : Activity() {
             setPadding(0, 10.dp(), 0, 0)
         }
 
-        val recBtn = TextView(this).apply {
-            text = when {
-                isRec -> if (isEnglish) "⏹️ Stop & Save Voice" else "⏹️ थांबवा आणि सेव्ह करा"
-                hasSaved -> if (isEnglish) "🎤 Re-record Mom" else "🎤 पुन्हा रेकॉर्ड करा"
-                else -> if (isEnglish) "🎤 Record Mom's Voice" else "🎤 आईचा आवाज रेकॉर्ड करा"
+        val mp3Btn = TextView(this).apply {
+            text = if (hasSaved) {
+                if (isEnglish) "🎵 Change MP3" else "🎵 MP3 बदला"
+            } else {
+                if (isEnglish) "🎵 Select MP3" else "🎵 MP3 निवडा"
             }
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
+            setPadding(8.dp(), 7.dp(), 8.dp(), 7.dp())
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0284C7"))
+                cornerRadius = 20f
+            }
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                setMargins(0, 0, 6.dp(), 0)
+            }
+            setOnClickListener { launchAudioPicker(voiceKey) }
+        }
+        row.addView(mp3Btn)
+
+        val recBtn = TextView(this).apply {
+            text = when {
+                isRec -> if (isEnglish) "⏹️ Stop & Save" else "⏹️ थांबवा / सेव्ह"
+                else -> if (isEnglish) "🎤 Record" else "🎤 आवाज रेकॉर्ड"
+            }
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(8.dp(), 7.dp(), 8.dp(), 7.dp())
             background = GradientDrawable().apply {
                 setColor(
                     Color.parseColor(
@@ -761,7 +832,7 @@ class MainActivity : Activity() {
                 text = "🗑️"
                 textSize = 14f
                 gravity = Gravity.CENTER
-                setPadding(12.dp(), 6.dp(), 12.dp(), 6.dp())
+                setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
                 background = GradientDrawable().apply {
                     setColor(Color.WHITE)
                     cornerRadius = 20f
@@ -769,13 +840,14 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(8.dp(), 0, 0, 0) }
+                ).apply { setMargins(6.dp(), 0, 0, 0) }
                 setOnClickListener {
                     stopPlayback()
                     voiceFile(voiceKey).delete()
+                    setAudioKind(voiceKey, null)
                     Toast.makeText(
                         this@MainActivity,
-                        if (isEnglish) "Voice removed" else "आवाज काढून टाकला",
+                        if (isEnglish) "Audio removed" else "ऑडिओ काढून टाकला",
                         Toast.LENGTH_SHORT
                     ).show()
                     switchTab(4)
@@ -1482,6 +1554,26 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_PICK_AUDIO && resultCode == RESULT_OK) {
+            val uri = data?.data
+            val key = pendingAudioKey
+            pendingAudioKey = null
+            if (uri != null && key != null && saveAudioFromUri(key, uri)) {
+                Toast.makeText(
+                    this,
+                    if (isEnglish) "🎵 MP3 song saved!" else "🎵 MP3 गाणे सेव्ह झाले!",
+                    Toast.LENGTH_SHORT
+                ).show()
+                switchTab(4)
+            } else {
+                Toast.makeText(
+                    this,
+                    if (isEnglish) "Could not save audio." else "गाणे सेव्ह करता आले नाही.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            return
+        }
         if (requestCode == REQ_PICK_PHOTO && resultCode == RESULT_OK) {
             val uri = data?.data
             val key = pendingPhotoKey
@@ -1868,7 +1960,7 @@ class MainActivity : Activity() {
 
                 titleBox.addView(TextView(this).apply {
                     text = if (hasSaved) {
-                        if (isEnglish) "❤️ Mom's voice saved • Tap to play" else "❤️ आईचा आवाज तयार आहे • ऐकण्यासाठी टच करा"
+                        if (getAudioKind(voiceKey) == "mp3") { if (isEnglish) "🎵 MP3 saved • Tap to play" else "🎵 MP3 गाणे तयार आहे • ऐकण्यासाठी टच करा" } else { if (isEnglish) "❤️ Mom's voice saved • Tap to play" else "❤️ आईचा आवाज तयार आहे • ऐकण्यासाठी टच करा" }
                     } else {
                         if (isEnglish) "🔊 Tap to listen" else "🔊 गोष्ट ऐकण्यासाठी टच करा"
                     }
@@ -1932,7 +2024,7 @@ class MainActivity : Activity() {
 
                 titleBox.addView(TextView(this).apply {
                     text = if (hasSaved) {
-                        if (isEnglish) "❤️ Mom's voice saved • Tap to play" else "❤️ आईचा आवाज तयार आहे • ऐकण्यासाठी टच करा"
+                        if (getAudioKind(voiceKey) == "mp3") { if (isEnglish) "🎵 MP3 saved • Tap to play" else "🎵 MP3 गाणे तयार आहे • ऐकण्यासाठी टच करा" } else { if (isEnglish) "❤️ Mom's voice saved • Tap to play" else "❤️ आईचा आवाज तयार आहे • ऐकण्यासाठी टच करा" }
                     } else {
                         if (isEnglish) "🔊 Tap to recite" else "🔊 गोड आवाजात कविता ऐका"
                     }
