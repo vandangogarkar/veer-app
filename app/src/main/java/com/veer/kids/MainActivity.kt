@@ -233,7 +233,13 @@ class MainActivity : Activity() {
         LearnCard("🚗", "गाडी • Car", "झूम झूम गाडी आली वीर! पीप पीप!", "Zoom zoom Car! Beep beep!", "#BAE6FD"),
         LearnCard("🚂", "रेल्वे • Train", "छुक छुक रेल्वे गाडी चालली!", "Choo choo Train is coming!", "#A7F3D0"),
         LearnCard("🌸", "फूल • Flower", "छान सुगंधी फूल!", "Pretty colorful Flower!", "#DCFCE7"),
-        LearnCard("🌙", "चांदोबा • Moon", "चांदोबा मामा आकाशात चमकत आहे!", "Look at the bright Moon in the sky!", "#E0E7FF")
+        LearnCard("🌙", "चांदोबा • Moon", "चांदोबा मामा आकाशात चमकत आहे!", "Look at the bright Moon in the sky!", "#E0E7FF"),
+        LearnCard("🦜", "पोपट • Parrot", "हा हिरवा पोपट आहे!", "This is a green Parrot!", "#BBF7D0"),
+        LearnCard("🦚", "मोर • Peacock", "हा सुंदर मोर आहे!", "This is a beautiful Peacock!", "#BAE6FD"),
+        LearnCard("🐓", "कोंबडा • Rooster", "कोंबडा आरवतो, कुकूचकू!", "The Rooster says cock-a-doodle-doo!", "#FED7AA"),
+        LearnCard("🐦", "चिमणी • Sparrow", "चिमणी चिव चिव करते!", "The Sparrow says chirp chirp!", "#FEF08A"),
+        LearnCard("🦆", "बदक • Duck", "बदक क्वॅक क्वॅक करतं!", "The Duck says quack quack!", "#DBEAFE"),
+        LearnCard("🦉", "घुबड • Owl", "हे घुबड आहे! हू हू!", "This is an Owl! Hoot hoot!", "#DDD6FE")
     )
 
     private val mrLetters = listOf(
@@ -1039,6 +1045,36 @@ class MainActivity : Activity() {
         }
     }
 
+    // res/raw मध्ये snd_*.mp3 असेल तर खरा आवाज, नाहीतर TTS
+    private fun playAnimalSound(emoji: String): Boolean {
+        val name = when (emoji) {
+            "🦁" -> "snd_lion"
+            "🐘" -> "snd_elephant"
+            "🐶" -> "snd_dog"
+            "🐱" -> "snd_cat"
+            "🐄" -> "snd_cow"
+            "🦜" -> "snd_parrot"
+            "🦚" -> "snd_peacock"
+            "🐓" -> "snd_rooster"
+            "🐦" -> "snd_sparrow"
+            "🦆" -> "snd_duck"
+            "🦉" -> "snd_owl"
+            else -> return false
+        }
+        val resId = getRawResId(name)
+        if (resId == 0) return false
+        stopAllAudio()
+        tts?.stop()
+        val mp = MediaPlayer.create(this, resId) ?: return false
+        mp.setOnCompletionListener {
+            it.release()
+            if (mediaPlayer === it) mediaPlayer = null
+        }
+        mp.start()
+        mediaPlayer = mp
+        return true
+    }
+
     private fun toggleVoiceRecording(key: String) {
         if (recordingVoiceKey == key && mediaRecorder != null) {
             val savedFile = voiceFile(key)
@@ -1842,7 +1878,7 @@ class MainActivity : Activity() {
                                     toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP2, 220)
                                 } catch (_: Exception) { }
                             }
-                            speak(if (isEnglish) card.enSpeech else card.mrSpeech)
+                            if (!playAnimalSound(card.emoji)) speak(if (isEnglish) card.enSpeech else card.mrSpeech)
                         }
                         if (card.photoKey != null) {
                             setOnLongClickListener {
