@@ -1783,7 +1783,20 @@ class MainActivity : Activity() {
 
     // ==================== TAB 2: LEARN (ANIMALS, LETTERS, NUMBERS) ====================
 
-    private val otherEmojis = setOf("🦋", "🍎", "🍌", "🚗", "🚂", "🌸", "🌙")
+    private val fruitCards by lazy { listOf(
+        LearnCard("🍎", "सफरचंद • Apple", "हे फळ आहे, सफरचंद!", "This is a fruit, Apple!", "#FECACA"),
+        LearnCard("🍌", "केळं • Banana", "हे फळ आहे, केळं!", "This is a fruit, Banana!", "#FEF08A"),
+        LearnCard("🥭", "आंबा • Mango", "हे फळ आहे, आंबा!", "This is a fruit, Mango!", "#FDE68A"),
+        LearnCard("🍇", "द्राक्षे • Grapes", "हे फळ आहे, द्राक्षे!", "This is a fruit, Grapes!", "#DDD6FE"),
+        LearnCard("🍊", "संत्रं • Orange", "हे फळ आहे, संत्रं!", "This is a fruit, Orange!", "#FFEDD5"),
+        LearnCard("🍉", "कलिंगड • Watermelon", "हे फळ आहे, कलिंगड!", "This is a fruit, Watermelon!", "#DCFCE7"),
+        LearnCard("🍍", "अननस • Pineapple", "हे फळ आहे, अननस!", "This is a fruit, Pineapple!", "#FEF9C3"),
+        LearnCard("🍓", "स्ट्रॉबेरी • Strawberry", "हे फळ आहे, स्ट्रॉबेरी!", "This is a fruit, Strawberry!", "#FBCFE8"),
+        LearnCard("🥥", "नारळ • Coconut", "हे फळ आहे, नारळ!", "This is a fruit, Coconut!", "#E2E8F0"),
+        LearnCard("🍒", "चेरी • Cherry", "हे फळ आहे, चेरी!", "This is a fruit, Cherry!", "#FCE7F3")
+    ) }
+
+    private val otherEmojis = setOf("🦋", "🚗", "🚂", "🌸", "🌙")
 
     private fun buildLearnView(): View {
         val wrapper = LinearLayout(this).apply {
@@ -1797,7 +1810,8 @@ class MainActivity : Activity() {
 
         val subTabs = listOf(
             Pair(if (isEnglish) "🐾 Animals" else "🐾 प्राणी", 0),
-            Pair(if (isEnglish) "🍎 Things" else "🍎 वस्तू", 3),
+            Pair(if (isEnglish) "🚗 Things" else "🚗 वस्तू", 3),
+            Pair(if (isEnglish) "🍎 Fruits" else "🍎 फळे", 4),
             Pair(if (isEnglish) "🔤 A B C" else "🔤 अ आ इ", 1),
             Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2)
         )
@@ -1831,7 +1845,8 @@ class MainActivity : Activity() {
             1 -> if (isEnglish) enLetters else mrLetters
             2 -> numberCards
             3 -> animalCards.filter { it.emoji in otherEmojis }
-            else -> animalCards.filterNot { it.emoji in otherEmojis }
+            4 -> fruitCards
+            else -> animalCards.filterNot { it.emoji in otherEmojis || it.emoji == "🍎" || it.emoji == "🍌" }
         }
 
         val scroll = ScrollView(this).apply {
