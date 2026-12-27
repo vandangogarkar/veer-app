@@ -1401,9 +1401,11 @@ class MainActivity : Activity() {
                 FamilyMember("m_seema", "आई / Mommy", "सीमा (Seema)", "👩", "photo_seema"),
                 FamilyMember("m_prathamesh", "बाबा / Daddy", "प्रथमेश (Prathamesh)", "👨", "photo_prathamesh"),
                 FamilyMember("m_harsha", "आत्या / Aunt", "हर्षा (Harsha)", "👩‍🦰", "photo_harsha"),
-                FamilyMember("m_dhani", "बहीण / Sister", "धानी (Dhani)", "👧", "photo_dhani")
+                FamilyMember("m_dhani", "बहीण / Sister", "धानी (Dhani)", "👧", "photo_dhani"),
+                FamilyMember("m_sweety", "मावशी / Aunt", "स्वीटी (Sweety)", "👩", "photo_sweety")
             )
             saveFamilyList(defaults)
+            prefs.edit().putBoolean("migrated_sweety_v1", true).apply()
             return defaults
         }
 
@@ -1424,6 +1426,13 @@ class MainActivity : Activity() {
                 )
             }
         } catch (_: Exception) { }
+        if (!prefs.getBoolean("migrated_sweety_v1", false)) {
+            if (list.none { it.id == "m_sweety" || it.photoKey == "photo_sweety" }) {
+                list.add(FamilyMember("m_sweety", "मावशी / Aunt", "स्वीटी (Sweety)", "👩", "photo_sweety"))
+                saveFamilyList(list)
+            }
+            prefs.edit().putBoolean("migrated_sweety_v1", true).apply()
+        }
         return list
     }
 
@@ -1956,6 +1965,8 @@ class MainActivity : Activity() {
         val defaultDrawableName = when (photoKey) {
             "photo_prathamesh" -> "baba_prathamesh"
             "photo_harsha" -> "attya_harsha"
+            "photo_sweety" -> "mavshi_sweety"
+            "photo_dhani" -> "sister_dhani"
             else -> null
         }
         if (defaultDrawableName != null) {
