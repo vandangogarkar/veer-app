@@ -1783,6 +1783,8 @@ class MainActivity : Activity() {
 
     // ==================== TAB 2: LEARN (ANIMALS, LETTERS, NUMBERS) ====================
 
+    private val otherEmojis = setOf("🦋", "🍎", "🍌", "🚗", "🚂", "🌸", "🌙")
+
     private fun buildLearnView(): View {
         val wrapper = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1794,7 +1796,8 @@ class MainActivity : Activity() {
         }
 
         val subTabs = listOf(
-            Pair(if (isEnglish) "🐾 Animals" else "🐾 प्राणी/फळे", 0),
+            Pair(if (isEnglish) "🐾 Animals" else "🐾 प्राणी", 0),
+            Pair(if (isEnglish) "🍎 Things" else "🍎 वस्तू", 3),
             Pair(if (isEnglish) "🔤 A B C" else "🔤 अ आ इ", 1),
             Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2)
         )
@@ -1827,7 +1830,8 @@ class MainActivity : Activity() {
         val cards = when (currentLearnSubTab) {
             1 -> if (isEnglish) enLetters else mrLetters
             2 -> numberCards
-            else -> animalCards
+            3 -> animalCards.filter { it.emoji in otherEmojis }
+            else -> animalCards.filterNot { it.emoji in otherEmojis }
         }
 
         val scroll = ScrollView(this).apply {
