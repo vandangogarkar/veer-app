@@ -1,7 +1,10 @@
 package com.veer.kids
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -11,6 +14,9 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
@@ -21,8 +27,11 @@ import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.Environment
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
+import android.view.animation.OvershootInterpolator
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.MotionEvent
@@ -59,13 +68,20 @@ class MainActivity : Activity() {
     private var mediaRecorder: MediaRecorder? = null
     private var mediaPlayer: MediaPlayer? = null
 
-    private lateinit var mrLangBtn: TextView
-    private lateinit var enLangBtn: TextView
-    private val tabButtons = mutableListOf<TextView>()
+    private lateinit var langToggleBtn: TextView
+    private lateinit var starBadgeBtn: TextView
+    private lateinit var confettiView: ConfettiView
+    private val tabButtons = mutableListOf<LinearLayout>()
+    private val tabIconPills = mutableListOf<TextView>()
+    private val tabLabelsText = mutableListOf<TextView>()
     private lateinit var contentFrame: FrameLayout
     private lateinit var quizPromptText: TextView
     private lateinit var quizFeedbackText: TextView
     private var targetColorIndex = 0
+    private var activeWaveView: MusicWaveView? = null
+    private var lastAwardedMsg: String = ""
+    private val tabColors = listOf("#0284C7", "#14B8A6", "#F59E0B", "#EC4899", "#6366F1")
+    private val tabEmojis = listOf("👦", "👨‍👩‍👧", "🦁", "🎮", "🎵")
 
     private val dp by lazy { resources.displayMetrics.density }
     private fun Int.dp() = (this * dp).toInt()
@@ -74,6 +90,7 @@ class MainActivity : Activity() {
         private const val PREFS = "veer_prefs"
         private const val KEY_ADDRESS = "home_address"
         private const val KEY_FAMILY = "family_members_json"
+        private const val KEY_STARS = "star_count"
         private const val REQ_PICK_PHOTO = 202
         private const val REQ_RECORD_AUDIO = 203
         private const val REQ_PICK_AUDIO = 204
@@ -118,6 +135,85 @@ class MainActivity : Activity() {
         val speechText: String,
         val bgHex: String,
         val rawResName: String? = null
+    )
+
+    private data class AnimalQuizItem(
+        val id: String,
+        val emoji: String,
+        val mrName: String,
+        val enName: String,
+        val mrSound: String,
+        val enSound: String,
+        val bgHex: String
+    )
+
+    private data class ShapeQuizItem(
+        val id: String,
+        val mrName: String,
+        val enName: String,
+        val colorHex: String,
+        val bgHex: String
+    )
+
+    private data class StickerReward(
+        val starsRequired: Int,
+        val emoji: String,
+        val mrTitle: String,
+        val enTitle: String,
+        val bgHex: String
+    )
+
+    private data class DrawingStencil(
+        val id: String,
+        val mrLabel: String,
+        val enLabel: String,
+        val glyph: String
+    )
+
+    private val animalQuizItems = listOf(
+        AnimalQuizItem("dog", "🐶", "कुत्रा", "Dog", "भो भो", "Woof Woof", "#FED7AA"),
+        AnimalQuizItem("cat", "🐱", "मांजर", "Cat", "म्याऊँ म्याऊँ", "Meow Meow", "#FBCFE8"),
+        AnimalQuizItem("cow", "🐄", "गाय", "Cow", "हम्मा", "Moo Moo", "#DDD6FE"),
+        AnimalQuizItem("lion", "🦁", "सिंह", "Lion", "गर्जना", "Roar Roar", "#FDE68A"),
+        AnimalQuizItem("duck", "🦆", "बदक", "Duck", "क्वॅक क्वॅक", "Quack Quack", "#BAE6FD"),
+        AnimalQuizItem("sheep", "🐑", "मेंढी", "Sheep", "बॅ बॅ", "Baa Baa", "#E0E7FF"),
+        AnimalQuizItem("frog", "🐸", "बेडूक", "Frog", "डराव डराव", "Ribbit Ribbit", "#BBF7D0"),
+        AnimalQuizItem("bird", "🐦", "चिमणी", "Bird", "चिव चिव", "Chirp Chirp", "#FEF08A")
+    )
+
+    private val shapeQuizItems = listOf(
+        ShapeQuizItem("circle", "वर्तुळ", "Circle", "#EF4444", "#FEE2E2"),
+        ShapeQuizItem("square", "चौकोन", "Square", "#3B82F6", "#DBEAFE"),
+        ShapeQuizItem("triangle", "त्रिकोण", "Triangle", "#22C55E", "#DCFCE7"),
+        ShapeQuizItem("star", "तारा", "Star", "#F59E0B", "#FEF3C7"),
+        ShapeQuizItem("heart", "हृदय", "Heart", "#EC4899", "#FCE7F3")
+    )
+
+    private val countEmojis = listOf("🍎", "⭐", "🎈", "🐥", "🥭", "🚗")
+    private val mrDigits = listOf("०", "१", "२", "३", "४", "५")
+
+    private val drawingStencils = listOf(
+        DrawingStencil("none", "कोरा", "None", ""),
+        DrawingStencil("A", "A", "A", "A"),
+        DrawingStencil("B", "B", "B", "B"),
+        DrawingStencil("C", "C", "C", "C"),
+        DrawingStencil("V", "V", "V", "V"),
+        DrawingStencil("अ", "अ", "अ", "अ"),
+        DrawingStencil("आ", "आ", "आ", "आ"),
+        DrawingStencil("क", "क", "क", "क"),
+        DrawingStencil("१", "१", "1", "१"),
+        DrawingStencil("२", "२", "2", "२"),
+        DrawingStencil("star", "⭐", "⭐", "⭐"),
+        DrawingStencil("heart", "❤️", "❤️", "❤️")
+    )
+
+    private val stickerRewards = listOf(
+        StickerReward(1, "⭐", "पहिला तारा", "First Star", "#FEF08A"),
+        StickerReward(5, "🦁", "शूर सिंह", "Brave Lion", "#FED7AA"),
+        StickerReward(10, "🎨", "छोटा चित्रकार", "Little Artist", "#FBCFE8"),
+        StickerReward(15, "🚂", "रेल्वे ड्रायव्हर", "Train Driver", "#BAE6FD"),
+        StickerReward(20, "🎵", "गाण्याचा स्टार", "Music Star", "#DDD6FE"),
+        StickerReward(30, "👑", "सुपरस्टार वीर", "Superstar Veer", "#BBF7D0")
     )
 
     private val cardColors = listOf(
@@ -361,105 +457,93 @@ class MainActivity : Activity() {
             toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
         } catch (_: Exception) { }
 
+        val rootOverlay = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#FFF9EC"), Color.parseColor("#FFF2D2"))
+            )
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#FFF7FB"))
-            setPadding(10.dp(), 10.dp(), 10.dp(), 8.dp())
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
         }
 
-        val header = TextView(this).apply {
-            text = "🎓 वीरची शाळा"
-            textSize = 23f
-            gravity = Gravity.CENTER
+        // Compact modern top bar
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.argb(235, 255, 249, 236))
+            setPadding(12.dp(), 10.dp(), 12.dp(), 8.dp())
+            elevation = 4f
+        }
+
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        titleCol.addView(TextView(this).apply {
+            text = "🌟 वीरची शाळा"
+            textSize = 18f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#312E81"))
-            setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#F0ABFC"), Color.parseColor("#93C5FD"), Color.parseColor("#A7F3D0"))
-            ).apply { cornerRadius = 24.dp().toFloat() }
-        }
+            setTextColor(Color.parseColor("#1E3A8A"))
+        })
 
-        val subHeader = TextView(this).apply {
-            text = "वीर प्रथमेश गोगरकर • आई सीमा ❤️ बाबा प्रथमेश"
+        titleCol.addView(TextView(this).apply {
+            text = "वीर • आई सीमा ❤️ बाबा प्रथमेश"
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#DB2777"))
+        })
+        topBar.addView(titleCol)
+
+        langToggleBtn = TextView(this).apply {
             textSize = 12f
             gravity = Gravity.CENTER
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#DB2777"))
-            setPadding(0, 2.dp(), 0, 8.dp())
-        }
-
-        root.addView(header)
-        root.addView(subHeader)
-
-        val langRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 8.dp())
-        }
-
-        mrLangBtn = TextView(this).apply {
-            text = "🇮🇳 मराठी"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTypeface(null, Typeface.BOLD)
-            setPadding(18.dp(), 6.dp(), 18.dp(), 6.dp())
+            setTextColor(Color.WHITE)
+            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 0, 8.dp(), 0) }
-            setOnClickListener { setLanguageMode(false) }
-        }
-
-        enLangBtn = TextView(this).apply {
-            text = "🇬🇧 English"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTypeface(null, Typeface.BOLD)
-            setPadding(18.dp(), 6.dp(), 18.dp(), 6.dp())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(8.dp(), 0, 0, 0) }
-            setOnClickListener { setLanguageMode(true) }
-        }
-
-        langRow.addView(mrLangBtn)
-        langRow.addView(enLangBtn)
-        root.addView(langRow)
-
-        val tabBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 0, 0, 8.dp())
-        }
-
-        // Order: 0 = Me Veer, 1 = Family, 2 = Learn, 3 = Play (Colors+Draw), 4 = Story
-        val tabColors = listOf("#0284C7", "#14B8A6", "#F59E0B", "#EC4899", "#6366F1")
-        tabButtons.clear()
-
-        for (index in 0..4) {
-            val btn = TextView(this).apply {
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                setPadding(2.dp(), 8.dp(), 2.dp(), 8.dp())
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor(tabColors[index]))
-                    cornerRadius = 22f
-                }
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(2.dp(), 0, 2.dp(), 0)
-                }
-                setOnClickListener { switchTab(index) }
+                38.dp()
+            ).apply { setMargins(0, 0, 6.dp(), 0) }
+            setOnClickListener {
+                animatePop(this)
+                setLanguageMode(!isEnglish)
             }
-            tabButtons.add(btn)
-            tabBar.addView(btn)
         }
-        root.addView(tabBar)
-        updateLangButtons()
+        topBar.addView(langToggleBtn)
 
+        starBadgeBtn = TextView(this).apply {
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#B45309"))
+            setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = 40f
+                setStroke(4, Color.parseColor("#FDE68A"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                38.dp()
+            )
+            setOnClickListener {
+                animatePop(this)
+                showStarJarDialog()
+            }
+        }
+        topBar.addView(starBadgeBtn)
+        root.addView(topBar)
+
+        // Scrollable main content
         contentFrame = FrameLayout(this).apply {
+            setPadding(6.dp(), 6.dp(), 6.dp(), 4.dp())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
@@ -468,34 +552,250 @@ class MainActivity : Activity() {
         }
         root.addView(contentFrame)
 
-        setContentView(root)
+        // Thumb-friendly modern Bottom Navigation Bar
+        val bottomBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.parseColor("#FFFDF7"))
+            setPadding(4.dp(), 6.dp(), 4.dp(), 8.dp())
+            elevation = 14f
+        }
+
+        tabButtons.clear()
+        tabIconPills.clear()
+        tabLabelsText.clear()
+
+        for (index in 0..4) {
+            val itemCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(2.dp(), 2.dp(), 2.dp(), 2.dp())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    animatePop(this)
+                    switchTab(index)
+                }
+            }
+            val iconPill = TextView(this).apply {
+                text = tabEmojis[index]
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setPadding(12.dp(), 4.dp(), 12.dp(), 4.dp())
+                layoutParams = LinearLayout.LayoutParams(
+                    48.dp(),
+                    32.dp()
+                )
+            }
+            val lbl = TextView(this).apply {
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTypeface(null, Typeface.BOLD)
+                setPadding(0, 2.dp(), 0, 0)
+            }
+            itemCol.addView(iconPill)
+            itemCol.addView(lbl)
+            tabButtons.add(itemCol)
+            tabIconPills.add(iconPill)
+            tabLabelsText.add(lbl)
+            bottomBar.addView(itemCol)
+        }
+        root.addView(bottomBar)
+
+        rootOverlay.addView(root)
+
+        // Floating confetti celebration layer (non-interactive)
+        confettiView = ConfettiView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            elevation = 30f
+        }
+        rootOverlay.addView(confettiView)
+
+        updateLangButtons()
+        updateStarBadge()
+        setContentView(rootOverlay)
         initTts()
         switchTab(0)
     }
 
-    private fun updateLangButtons() {
-        mrLangBtn.apply {
-            setTextColor(if (!isEnglish) Color.WHITE else Color.parseColor("#1E293B"))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor(if (!isEnglish) "#EA580C" else "#E2E8F0"))
-                cornerRadius = 30f
-            }
+    private fun animatePop(view: View) {
+        try {
+            view.animate().cancel()
+            view.scaleX = 0.90f
+            view.scaleY = 0.90f
+            view.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(260L)
+                .setInterpolator(OvershootInterpolator(2.2f))
+                .start()
+        } catch (_: Exception) { }
+    }
+
+    private fun getStarCount(): Int =
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_STARS, 0)
+
+    private fun saveStarCount(count: Int) {
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_STARS, if (count < 0) 0 else count)
+            .apply()
+    }
+
+    private fun updateStarBadge() {
+        starBadgeBtn.text = "⭐ ${getStarCount()}"
+    }
+
+    private fun awardStar(message: String? = null) {
+        val next = getStarCount() + 1
+        saveStarCount(next)
+        updateStarBadge()
+        animatePop(starBadgeBtn)
+        try { confettiView.burst() } catch (_: Exception) { }
+        try { toneGen?.startTone(ToneGenerator.TONE_PROP_ACK, 200) } catch (_: Exception) { }
+        val toastText = message ?: if (isEnglish) "⭐ +1 Star for Veer!" else "⭐ शाब्बास! वीरला १ तारा!"
+        lastAwardedMsg = toastText
+        Toast.makeText(this, toastText, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showStarJarDialog() {
+        val stars = getStarCount()
+        speak(if (isEnglish) "Veer has $stars stars!" else "वीरकडे $stars तारे आहेत! शाब्बास!")
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(18.dp(), 14.dp(), 18.dp(), 12.dp())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#FFFDF5"), Color.parseColor("#FEF3C7"))
+            )
         }
-        enLangBtn.apply {
-            setTextColor(if (isEnglish) Color.WHITE else Color.parseColor("#1E293B"))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor(if (isEnglish) "#2563EB" else "#E2E8F0"))
-                cornerRadius = 30f
+
+        box.addView(TextView(this).apply {
+            text = "🫙✨ $stars ${if (isEnglish) "Stars" else "तारे"}"
+            textSize = 26f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#B45309"))
+            setPadding(0, 0, 0, 6.dp())
+        })
+
+        val nextSticker = stickerRewards.firstOrNull { stars < it.starsRequired }
+        box.addView(TextView(this).apply {
+            text = if (nextSticker != null) {
+                val left = nextSticker.starsRequired - stars
+                if (isEnglish) "$left more for ${nextSticker.emoji} ${nextSticker.enTitle}!"
+                else "${nextSticker.emoji} ${nextSticker.mrTitle} साठी अजून $left तारे!"
+            } else {
+                if (isEnglish) "🎉 All stickers unlocked! Superstar Veer!"
+                else "🎉 सगळे स्टिकर्स मिळाले! सुपरस्टार वीर!"
+            }
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#78350F"))
+            setPadding(0, 0, 0, 12.dp())
+        })
+
+        var idx = 0
+        while (idx < stickerRewards.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 0, 0, 8.dp()) }
+            }
+            for (c in 0..2) {
+                if (idx + c < stickerRewards.size) {
+                    val s = stickerRewards[idx + c]
+                    val unlocked = stars >= s.starsRequired
+                    val tile = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setPadding(6.dp(), 10.dp(), 6.dp(), 10.dp())
+                        background = GradientDrawable().apply {
+                            setColor(Color.parseColor(if (unlocked) s.bgHex else "#E2E8F0"))
+                            cornerRadius = 24f
+                            setStroke(3, Color.WHITE)
+                        }
+                        alpha = if (unlocked) 1f else 0.65f
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                            setMargins(4.dp(), 0, 4.dp(), 0)
+                        }
+                    }
+                    tile.addView(TextView(this).apply {
+                        text = if (unlocked) s.emoji else "🔒"
+                        textSize = 26f
+                        gravity = Gravity.CENTER
+                    })
+                    tile.addView(TextView(this).apply {
+                        text = if (isEnglish) s.enTitle else s.mrTitle
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(Color.parseColor("#1E293B"))
+                    })
+                    tile.addView(TextView(this).apply {
+                        text = "⭐ ${s.starsRequired}"
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(Color.parseColor("#92400E"))
+                    })
+                    row.addView(tile)
+                }
+            }
+            box.addView(row)
+            idx += 3
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(if (isEnglish) "⭐ Veer's Star Jar" else "⭐ वीरची स्टार जार")
+            .setView(box)
+            .setPositiveButton(if (isEnglish) "Play More!" else "अजून खेळूया!", null)
+            .setNeutralButton(if (isEnglish) "Reset" else "रीसेट") { _, _ ->
+                saveStarCount(0)
+                updateStarBadge()
+                Toast.makeText(this, if (isEnglish) "Reset done!" else "स्टार जार रीसेट झाले!", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun updateTabBarHighlights() {
+        for (i in tabIconPills.indices) {
+            val active = (i == currentTab)
+            val accent = Color.parseColor(tabColors[i])
+            tabIconPills[i].background = GradientDrawable().apply {
+                setColor(if (active) accent else Color.TRANSPARENT)
+                cornerRadius = 40f
+            }
+            tabLabelsText[i].setTextColor(if (active) accent else Color.parseColor("#64748B"))
+        }
+    }
+
+    private fun updateLangButtons() {
+        langToggleBtn.apply {
+            text = if (isEnglish) "🇬🇧 EN" else "🇮🇳 म"
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                if (isEnglish) intArrayOf(Color.parseColor("#2563EB"), Color.parseColor("#0284C7"))
+                else intArrayOf(Color.parseColor("#EA580C"), Color.parseColor("#F59E0B"))
+            ).apply {
+                cornerRadius = 40f
             }
         }
         val labels = if (isEnglish) {
-            listOf("👦\nVeer", "👨‍👩‍👧\nFamily", "🦁\nLearn", "🎨\nPlay", "📖\nStory")
+            listOf("Veer", "Family", "Learn", "Play", "Story")
         } else {
-            listOf("👦\nमी वीर", "👨‍👩‍👧\nकुटुंब", "🦁\nशिका", "🎨\nखेळ", "📖\nगोष्ट")
+            listOf("मी वीर", "कुटुंब", "शिका", "खेळ", "गोष्ट")
         }
-        for (i in tabButtons.indices) {
-            tabButtons[i].text = labels[i]
+        for (i in tabLabelsText.indices) {
+            tabLabelsText[i].text = labels[i]
         }
+        updateTabBarHighlights()
     }
 
     private fun setLanguageMode(english: Boolean) {
@@ -664,6 +964,8 @@ class MainActivity : Activity() {
             mediaRecorder = null
             recordingVoiceKey = null
         }
+        activeWaveView?.stopAnimating()
+        activeWaveView = null
     }
 
     private fun playSavedVoice(key: String): Boolean {
@@ -676,6 +978,9 @@ class MainActivity : Activity() {
             mp.setOnCompletionListener {
                 try { mp.release() } catch (_: Exception) { }
                 if (mediaPlayer === mp) mediaPlayer = null
+                activeWaveView?.stopAnimating()
+                activeWaveView = null
+                awardStar(if (isEnglish) "Yay! Finished! +1 Star!" else "वाह! पूर्ण ऐकले! +१ तारा!")
             }
             mp.prepare()
             mp.start()
@@ -712,6 +1017,9 @@ class MainActivity : Activity() {
             mp.setOnCompletionListener {
                 try { mp.release() } catch (_: Exception) { }
                 if (mediaPlayer === mp) mediaPlayer = null
+                activeWaveView?.stopAnimating()
+                activeWaveView = null
+                awardStar(if (isEnglish) "Yay! Song finished! +1 Star!" else "वाह! गाणे पूर्ण ऐकले! +१ तारा!")
             }
             mp.start()
             mediaPlayer = mp
@@ -903,6 +1211,7 @@ class MainActivity : Activity() {
 
     private fun switchTab(index: Int) {
         currentTab = index
+        updateTabBarHighlights()
         stopAllAudio()
         contentFrame.removeAllViews()
         when (index) {
@@ -978,59 +1287,6 @@ class MainActivity : Activity() {
         )
     }
 
-    private fun roundedCard(fill: String, stroke: String, radiusDp: Int): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(Color.parseColor(fill))
-            cornerRadius = radiusDp.dp().toFloat()
-            setStroke(1.dp(), Color.parseColor(stroke))
-        }
-
-    private fun buildDashboardTile(emoji: String, title: String, color: String, tab: Int): View {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(7.dp(), 9.dp(), 7.dp(), 9.dp())
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.parseColor(color), Color.parseColor(color).let { blendWithWhite(it, 0.22f) })
-            ).apply {
-                cornerRadius = 24.dp().toFloat()
-                setStroke(2.dp(), Color.WHITE)
-            }
-            elevation = 3.dp().toFloat()
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { switchTab(tab) }
-            addView(TextView(this@MainActivity).apply {
-                text = emoji
-                textSize = 29f
-                gravity = Gravity.CENTER
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = title
-                textSize = 14f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                setPadding(0, 5.dp(), 0, 0)
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = "›"
-                textSize = 22f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-            })
-        }
-    }
-
-    private fun blendWithWhite(color: Int, amount: Float): Int {
-        val r = Color.red(color) + ((255 - Color.red(color)) * amount).toInt()
-        val g = Color.green(color) + ((255 - Color.green(color)) * amount).toInt()
-        val b = Color.blue(color) + ((255 - Color.blue(color)) * amount).toInt()
-        return Color.rgb(r.coerceAtMost(255), g.coerceAtMost(255), b.coerceAtMost(255))
-    }
-
     private fun buildAboutVeerView(): View {
         val cards = getAboutVeerCards()
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
@@ -1038,143 +1294,6 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(2.dp(), 2.dp(), 2.dp(), 12.dp())
         }
-
-        // Colorful Premium home dashboard; all shortcuts open the existing feature screens.
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.parseColor("#7C3AED"), Color.parseColor("#EC4899"), Color.parseColor("#FB923C"))
-            ).apply { cornerRadius = 28.dp().toFloat() }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(3.dp(), 3.dp(), 3.dp(), 12.dp()) }
-            setOnClickListener {
-                speak(if (isEnglish) "Hello Veer! Welcome to your happy learning world!" else "हॅलो वीर! तुझ्या आनंदी शिकण्याच्या जगात स्वागत आहे!")
-            }
-        }
-        hero.addView(TextView(this).apply {
-            text = if (isEnglish) "Hello, Veer! 😊" else "हॅलो वीर! 😊"
-            textSize = 25f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-        })
-        hero.addView(TextView(this).apply {
-            text = if (isEnglish) "Let's learn, play and grow!" else "चला शिकूया, खेळूया आणि मोठे होऊया!"
-            textSize = 15f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, 5.dp(), 0, 0)
-        })
-        list.addView(hero)
-
-        val progressCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(14.dp(), 10.dp(), 14.dp(), 10.dp())
-            background = roundedCard("#FFFFFF", "#E9D5FF", 22)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(3.dp(), 0, 3.dp(), 12.dp()) }
-        }
-        progressCard.addView(TextView(this).apply {
-            text = if (isEnglish) "🏆  Your learning adventure starts here!" else "🏆  चला, आज काहीतरी नवीन शिकूया!"
-            textSize = 15f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#4C1D95"))
-            gravity = Gravity.CENTER
-        })
-        progressCard.addView(TextView(this).apply {
-            text = if (isEnglish) "Tap a colorful card to explore" else "रंगीत कार्डवर टॅप करून सुरुवात कर"
-            textSize = 12f
-            setTextColor(Color.parseColor("#64748B"))
-            gravity = Gravity.CENTER
-            setPadding(0, 3.dp(), 0, 0)
-        })
-        list.addView(progressCard)
-
-        val sectionTitle = TextView(this).apply {
-            text = if (isEnglish) "✨ Explore Veer's World" else "✨ वीरचं मजेशीर जग"
-            textSize = 18f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#312E81"))
-            setPadding(7.dp(), 4.dp(), 7.dp(), 8.dp())
-        }
-        list.addView(sectionTitle)
-
-        val dashboardRows = listOf(
-            listOf(Triple("👦", if (isEnglish) "My Profile" else "मी वीर", "#F472B6"),
-                   Triple("👨‍👩‍👦", if (isEnglish) "Family" else "कुटुंब", "#F59E0B"),
-                   Triple("📚", if (isEnglish) "Learn" else "शिका", "#22C55E")),
-            listOf(Triple("🎮", if (isEnglish) "Games & Drawing" else "खेळ व चित्रकला", "#8B5CF6"),
-                   Triple("📖", if (isEnglish) "Stories & Poems" else "गोष्टी व कविता", "#0EA5E9"))
-        )
-        for ((rowIndex, rowItems) in dashboardRows.withIndex()) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(0, 0, 0, 9.dp()) }
-            }
-            for ((itemIndex, item) in rowItems.withIndex()) {
-                val targetTab = when {
-                    rowIndex == 0 && itemIndex == 0 -> 0
-                    rowIndex == 0 && itemIndex == 1 -> 1
-                    rowIndex == 0 && itemIndex == 2 -> 2
-                    rowIndex == 1 && itemIndex == 0 -> 3
-                    else -> 4
-                }
-                row.addView(buildDashboardTile(item.first, item.second, item.third, targetTab).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, 112.dp(), 1f).apply {
-                        setMargins(4.dp(), 0, 4.dp(), 0)
-                    }
-                })
-            }
-            list.addView(row)
-        }
-
-        val quickRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(3.dp(), 5.dp(), 3.dp(), 12.dp())
-        }
-        val quickActions = listOf(
-            Triple("🎨", if (isEnglish) "Color Quiz" else "रंग ओळखा", 0),
-            Triple("✏️", if (isEnglish) "Drawing" else "चित्र काढा", 1),
-            Triple("⭐", if (isEnglish) "Keep Shining!" else "शाब्बास वीर!", 2)
-        )
-        for ((emoji, label, action) in quickActions) {
-            val q = TextView(this).apply {
-                text = "$emoji\\n$label"
-                textSize = 12f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#4338CA"))
-                gravity = Gravity.CENTER
-                setPadding(5.dp(), 10.dp(), 5.dp(), 10.dp())
-                background = roundedCard("#FFFFFF", "#E0E7FF", 18)
-                setOnClickListener {
-                    when (action) {
-                        0 -> { currentPlaySubTab = 0; switchTab(3) }
-                        1 -> { currentPlaySubTab = 1; switchTab(3) }
-                        else -> speak(if (isEnglish) "Amazing work, Veer! You are a star!" else "खूप छान वीर! तू एक चमकता तारा आहेस!")
-                    }
-                }
-            }
-            quickRow.addView(q, LinearLayout.LayoutParams(0, 74.dp(), 1f).apply {
-                setMargins(4.dp(), 0, 4.dp(), 0)
-            })
-        }
-        list.addView(quickRow)
-
-        list.addView(TextView(this).apply {
-            text = if (isEnglish) "💜 My Profile & Family Memories" else "💜 माझी माहिती आणि कुटुंबाच्या आठवणी"
-            textSize = 17f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#312E81"))
-            setPadding(7.dp(), 8.dp(), 7.dp(), 8.dp())
-        })
 
         val bannerResId = getDrawableResId("veer_aai_baba")
         if (bannerResId != 0) {
@@ -1746,36 +1865,56 @@ class MainActivity : Activity() {
         }
 
         val playTabs = listOf(
-            Pair(if (isEnglish) "🎨 Color Game" else "🎨 रंग खेळ", 0),
-            Pair(if (isEnglish) "✏️ Drawing Pad" else "✏️ चित्र काढा", 1)
+            Triple("🎨", if (isEnglish) "Colors" else "रंग", 0),
+            Triple("🐾", if (isEnglish) "Animals" else "प्राणी", 1),
+            Triple("👪", if (isEnglish) "Family" else "कुटुंब", 2),
+            Triple("🔺", if (isEnglish) "Shapes" else "आकार", 3),
+            Triple("✏️", if (isEnglish) "Draw" else "चित्र", 4)
         )
 
-        for ((label, subIdx) in playTabs) {
+        for ((em, label, subIdx) in playTabs) {
             val active = (currentPlaySubTab == subIdx)
-            val chip = TextView(this).apply {
-                text = label
-                textSize = 14f
+            val chip = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(if (active) Color.WHITE else Color.parseColor("#334155"))
-                setPadding(6.dp(), 8.dp(), 6.dp(), 8.dp())
+                setPadding(2.dp(), 6.dp(), 2.dp(), 6.dp())
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor(if (active) "#DB2777" else "#E2E8F0"))
-                    cornerRadius = 20f
+                    setColor(Color.parseColor(if (active) "#DB2777" else "#FFFFFF"))
+                    cornerRadius = 22f
+                    if (!active) setStroke(2, Color.parseColor("#E2E8F0"))
                 }
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(4.dp(), 0, 4.dp(), 0)
+                    setMargins(2.dp(), 0, 2.dp(), 0)
                 }
                 setOnClickListener {
+                    animatePop(this)
                     currentPlaySubTab = subIdx
                     switchTab(3)
                 }
             }
+            chip.addView(TextView(this).apply {
+                text = em
+                textSize = 15f
+                gravity = Gravity.CENTER
+            })
+            chip.addView(TextView(this).apply {
+                text = label
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#334155"))
+            })
             subRow.addView(chip)
         }
         wrapper.addView(subRow)
 
-        val body = if (currentPlaySubTab == 0) buildColorQuizView() else buildDrawingView()
+        val body = when (currentPlaySubTab) {
+            0 -> buildColorQuizView()
+            1 -> buildAnimalQuizView()
+            2 -> buildFamilyQuizView()
+            3 -> buildShapesCountQuizView()
+            else -> buildDrawingView()
+        }
         body.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             0,
@@ -2039,17 +2178,15 @@ class MainActivity : Activity() {
     private fun onQuizColorTapped(tappedIndex: Int) {
         val tapped = quizColors[tappedIndex]
         if (tappedIndex == targetColorIndex) {
-            try {
-                toneGen?.startTone(ToneGenerator.TONE_PROP_ACK, 200)
-            } catch (_: Exception) { }
+            awardStar(if (isEnglish) "🎉 Great job Veer! +1 ⭐" else "🎉 शाब्बास वीर! +१ ⭐")
             if (isEnglish) {
-                quizFeedbackText.text = "🎉 Great job Veer!! 🌟"
+                quizFeedbackText.text = "🎉 Great job Veer! +1 ⭐"
                 speak("Great job Veer! That is ${tapped.enName} color!")
             } else {
-                quizFeedbackText.text = "🎉 शाब्बास वीर!! 🌟"
+                quizFeedbackText.text = "🎉 शाब्बास वीर! +१ ⭐"
                 speak("शाब्बास वीर! अगदी बरोबर! हा ${tapped.mrName} रंग आहे!")
             }
-            quizPromptText.postDelayed({ pickNewQuizColor() }, 2400)
+            quizPromptText.postDelayed({ if (currentTab == 3 && currentPlaySubTab == 0) pickNewQuizColor() }, 2200)
         } else {
             val target = quizColors[targetColorIndex]
             if (isEnglish) {
@@ -2059,6 +2196,431 @@ class MainActivity : Activity() {
                 quizFeedbackText.text = "पुन्हा प्रयत्न कर वीर! 😊"
                 speak("हा ${tapped.mrName} रंग आहे वीर! चल, ${target.mrName} रंग शोधूया!")
             }
+        }
+    }
+
+    private fun makeQuizHeader(promptText: String, feedbackInit: String, onRepeat: () -> Unit): Triple<LinearLayout, TextView, TextView> {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#FFFDF7"))
+                cornerRadius = 28f
+                setStroke(4, Color.WHITE)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(6.dp(), 2.dp(), 6.dp(), 12.dp()) }
+        }
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val pText = TextView(this).apply {
+            text = promptText
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#1E293B"))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val speakBtn = TextView(this).apply {
+            text = "🔊"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#DB2777"))
+            }
+            layoutParams = LinearLayout.LayoutParams(40.dp(), 40.dp()).apply {
+                setMargins(8.dp(), 0, 0, 0)
+            }
+            setOnClickListener {
+                animatePop(this)
+                onRepeat()
+            }
+        }
+        topRow.addView(pText)
+        topRow.addView(speakBtn)
+        val fText = TextView(this).apply {
+            text = feedbackInit
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#059669"))
+            setPadding(0, 4.dp(), 0, 0)
+        }
+        box.addView(topRow)
+        box.addView(fText)
+        return Triple(box, pText, fText)
+    }
+
+    private fun buildAnimalQuizView(): View {
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(6.dp(), 4.dp(), 6.dp(), 12.dp())
+        }
+        var target = animalQuizItems.random()
+        val promptHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val gridHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(promptHolder)
+        root.addView(gridHolder)
+
+        fun ask(item: AnimalQuizItem) {
+            speak(if (isEnglish) "Veer, who says ${item.enSound}?" else "वीर, ${item.mrSound} असं कोण बोलतं?")
+        }
+
+        fun renderRound(excludeId: String?) {
+            val pool = if (excludeId != null) animalQuizItems.filter { it.id != excludeId } else animalQuizItems
+            target = pool.random()
+            val options = (listOf(target) + animalQuizItems.filter { it.id != target.id }.shuffled().take(3)).shuffled()
+
+            promptHolder.removeAllViews()
+            val promptStr = if (isEnglish) "Who says \"${target.enSound}\"?" else "\"${target.mrSound}\" कोण बोलतं?"
+            val (box, _, fText) = makeQuizHeader(
+                promptStr,
+                if (isEnglish) "Tap the animal!" else "प्राण्यावर टच कर बाळ!"
+            ) { ask(target) }
+            promptHolder.addView(box)
+
+            gridHolder.removeAllViews()
+            var i = 0
+            while (i < options.size) {
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for (c in 0..1) {
+                    val animal = options[i + c]
+                    val card = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setPadding(12.dp(), 22.dp(), 12.dp(), 22.dp())
+                        background = GradientDrawable().apply {
+                            setColor(Color.parseColor(animal.bgHex))
+                            cornerRadius = 32f
+                            setStroke(5, Color.WHITE)
+                        }
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                            setMargins(6.dp(), 6.dp(), 6.dp(), 6.dp())
+                        }
+                        setOnClickListener {
+                            animatePop(this)
+                            if (animal.id == target.id) {
+                                fText.text = if (isEnglish) "🎉 Yay! ${animal.enName}! +1 ⭐" else "🎉 शाब्बास! ${animal.mrName}! +१ ⭐"
+                                awardStar()
+                                speak(if (isEnglish) "Great job Veer! ${animal.enName} says ${animal.enSound}!" else "शाब्बास वीर! ${animal.mrName} ${animal.mrSound} बोलतो!")
+                                postDelayed({ if (currentTab == 3 && currentPlaySubTab == 1) renderRound(target.id) }, 2200)
+                            } else {
+                                fText.text = if (isEnglish) "Try again Veer! 😊" else "पुन्हा प्रयत्न कर वीर! 😊"
+                                speak(if (isEnglish) "That is ${animal.enName}! Who says ${target.enSound}?" else "हा ${animal.mrName} आहे! ${target.mrSound} कोण बोलतं?")
+                            }
+                        }
+                    }
+                    card.addView(TextView(this).apply { text = animal.emoji; textSize = 52f; gravity = Gravity.CENTER })
+                    card.addView(TextView(this).apply {
+                        text = if (isEnglish) animal.enName else animal.mrName
+                        textSize = 17f
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(Color.parseColor("#1E293B"))
+                        setPadding(0, 6.dp(), 0, 0)
+                    })
+                    row.addView(card)
+                }
+                gridHolder.addView(row)
+                i += 2
+            }
+            ask(target)
+        }
+
+        renderRound(null)
+        scroll.addView(root)
+        return scroll
+    }
+
+    private fun buildFamilyQuizView(): View {
+        val family = getFamilyList()
+        if (family.isEmpty()) {
+            return TextView(this).apply {
+                text = if (isEnglish) "Add family members in Family tab first!" else "आधी कुटुंब टॅबमध्ये सदस्य जोडा!"
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setPadding(20.dp(), 40.dp(), 20.dp(), 20.dp())
+                setTextColor(Color.parseColor("#475569"))
+            }
+        }
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(6.dp(), 4.dp(), 6.dp(), 12.dp())
+        }
+        var target = family.random()
+        val promptHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val gridHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(promptHolder)
+        root.addView(gridHolder)
+
+        fun ask(m: FamilyMember) {
+            speak(if (isEnglish) "Veer, where is ${m.name}?" else "वीर, ${m.name} कुठे आहेत? टच कर बरं!")
+        }
+
+        fun renderRound(excludeId: String?) {
+            val pool = if (excludeId != null && family.size > 1) family.filter { it.id != excludeId } else family
+            target = pool.random()
+            val options = (listOf(target) + family.filter { it.id != target.id }.shuffled().take(3)).shuffled()
+
+            promptHolder.removeAllViews()
+            val promptStr = if (isEnglish) "Veer, where is ${target.name}?" else "वीर, ${target.name} कुठे आहेत?"
+            val (box, _, fText) = makeQuizHeader(
+                promptStr,
+                if (isEnglish) "Find the photo!" else "ओळख पाहू कोण आहे?"
+            ) { ask(target) }
+            promptHolder.addView(box)
+
+            gridHolder.removeAllViews()
+            var i = 0
+            while (i < options.size) {
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for (c in 0..1) {
+                    if (i + c < options.size) {
+                        val m = options[i + c]
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER
+                            setPadding(10.dp(), 16.dp(), 10.dp(), 16.dp())
+                            background = GradientDrawable().apply {
+                                setColor(Color.parseColor(cardColors[(i + c) % cardColors.size]))
+                                cornerRadius = 32f
+                                setStroke(5, Color.WHITE)
+                            }
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                setMargins(6.dp(), 6.dp(), 6.dp(), 6.dp())
+                            }
+                            setOnClickListener {
+                                animatePop(this)
+                                if (m.id == target.id) {
+                                    fText.text = if (isEnglish) "🎉 Yes! ${m.name}! +1 ⭐" else "🎉 शाब्बास वीर! ${m.name}! +१ ⭐"
+                                    awardStar()
+                                    speak(if (isEnglish) "Great job Veer! That is ${m.name}!" else "शाब्बास वीर! हे ${m.name} आहेत!")
+                                    postDelayed({ if (currentTab == 3 && currentPlaySubTab == 2) renderRound(target.id) }, 2200)
+                                } else {
+                                    fText.text = if (isEnglish) "Try again Veer! 😊" else "पुन्हा प्रयत्न कर वीर! 😊"
+                                    speak(if (isEnglish) "That is ${m.name}! Let's find ${target.name}!" else "हे ${m.name} आहेत! चल, ${target.name} शोधूया!")
+                                }
+                            }
+                        }
+                        addAvatarOrEmoji(card, m.photoKey, m.emoji)
+                        card.addView(TextView(this).apply {
+                            text = m.relation
+                            textSize = 12f
+                            gravity = Gravity.CENTER
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(Color.parseColor("#6D28D9"))
+                            setPadding(0, 6.dp(), 0, 0)
+                        })
+                        row.addView(card)
+                    }
+                }
+                gridHolder.addView(row)
+                i += 2
+            }
+            ask(target)
+        }
+
+        renderRound(null)
+        scroll.addView(root)
+        return scroll
+    }
+
+    private fun buildShapesCountQuizView(): View {
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(6.dp(), 4.dp(), 6.dp(), 12.dp())
+        }
+        val promptHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val bodyHolder = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        root.addView(promptHolder)
+        root.addView(bodyHolder)
+
+        var shapeMode = true
+        lateinit var renderNext: () -> Unit
+
+        renderNext = {
+            promptHolder.removeAllViews()
+            bodyHolder.removeAllViews()
+            if (shapeMode) {
+                val target = shapeQuizItems.random()
+                val options = (listOf(target) + shapeQuizItems.filter { it.id != target.id }.shuffled().take(3)).shuffled()
+                val promptStr = if (isEnglish) "Where is the ${target.enName}?" else "${target.mrName} कुठे आहे?"
+                val askShape = {
+                    speak(if (isEnglish) "Veer, where is the ${target.enName}?" else "वीर, ${target.mrName} कुठे आहे? टच कर!")
+                }
+                val (box, _, fText) = makeQuizHeader(
+                    promptStr,
+                    if (isEnglish) "Tap the right shape!" else "बरोबर आकार निवड!",
+                    askShape
+                )
+                promptHolder.addView(box)
+
+                var i = 0
+                while (i < options.size) {
+                    val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    for (c in 0..1) {
+                        val s = options[i + c]
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER
+                            setPadding(12.dp(), 18.dp(), 12.dp(), 18.dp())
+                            background = GradientDrawable().apply {
+                                setColor(Color.parseColor(s.bgHex))
+                                cornerRadius = 32f
+                                setStroke(5, Color.WHITE)
+                            }
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                setMargins(6.dp(), 6.dp(), 6.dp(), 6.dp())
+                            }
+                            setOnClickListener {
+                                animatePop(this)
+                                if (s.id == target.id) {
+                                    fText.text = if (isEnglish) "🎉 Yes! ${s.enName}! +1 ⭐" else "🎉 शाब्बास! ${s.mrName}! +१ ⭐"
+                                    awardStar()
+                                    speak(if (isEnglish) "Great job Veer! That is a ${s.enName}!" else "शाब्बास वीर! हा ${s.mrName} आहे!")
+                                    shapeMode = false
+                                    postDelayed({ if (currentTab == 3 && currentPlaySubTab == 3) renderNext() }, 2200)
+                                } else {
+                                    fText.text = if (isEnglish) "Try again Veer! 😊" else "पुन्हा प्रयत्न कर वीर! 😊"
+                                    speak(if (isEnglish) "That is a ${s.enName}! Find the ${target.enName}!" else "हा ${s.mrName} आहे! ${target.mrName} शोधूया!")
+                                }
+                            }
+                        }
+                        card.addView(ShapeBadgeView(this, s.id, Color.parseColor(s.colorHex)).apply {
+                            layoutParams = LinearLayout.LayoutParams(72.dp(), 72.dp())
+                        })
+                        card.addView(TextView(this).apply {
+                            text = if (isEnglish) s.enName else s.mrName
+                            textSize = 16f
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(Color.parseColor("#1E293B"))
+                            setPadding(0, 8.dp(), 0, 0)
+                        })
+                        row.addView(card)
+                    }
+                    bodyHolder.addView(row)
+                    i += 2
+                }
+                askShape()
+            } else {
+                val answer = (1..5).random()
+                val emoji = countEmojis.random()
+                val options = (listOf(answer) + (1..5).filter { it != answer }.shuffled().take(3)).shuffled()
+                val askCount = {
+                    speak(if (isEnglish) "Veer, how many are there? Count them!" else "वीर, हे किती आहेत? मोजून दाखव बरं!")
+                }
+                val (box, _, fText) = makeQuizHeader(
+                    if (isEnglish) "How many are there?" else "हे किती आहेत? मोज!",
+                    if (isEnglish) "Tap the right number!" else "बरोबर संख्या निवड!",
+                    askCount
+                )
+                promptHolder.addView(box)
+
+                val displayBox = TextView(this).apply {
+                    text = List(answer) { emoji }.joinToString("  ")
+                    textSize = 36f
+                    gravity = Gravity.CENTER
+                    setPadding(12.dp(), 18.dp(), 12.dp(), 18.dp())
+                    background = GradientDrawable().apply {
+                        setColor(Color.WHITE)
+                        cornerRadius = 28f
+                        setStroke(4, Color.parseColor("#FDE68A"))
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { setMargins(6.dp(), 0, 6.dp(), 12.dp()) }
+                }
+                bodyHolder.addView(displayBox)
+
+                var i = 0
+                while (i < options.size) {
+                    val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    for (c in 0..1) {
+                        val n = options[i + c]
+                        val card = TextView(this).apply {
+                            text = if (isEnglish) "$n" else "${mrDigits[n]} ($n)"
+                            textSize = 30f
+                            gravity = Gravity.CENTER
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(Color.parseColor("#1E293B"))
+                            setPadding(10.dp(), 22.dp(), 10.dp(), 22.dp())
+                            background = GradientDrawable().apply {
+                                setColor(Color.parseColor(cardColors[(i + c) % cardColors.size]))
+                                cornerRadius = 32f
+                                setStroke(5, Color.WHITE)
+                            }
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                setMargins(6.dp(), 6.dp(), 6.dp(), 6.dp())
+                            }
+                            setOnClickListener {
+                                animatePop(this)
+                                if (n == answer) {
+                                    fText.text = if (isEnglish) "🎉 Correct! $answer! +1 ⭐" else "🎉 शाब्बास! ${mrDigits[answer]}! +१ ⭐"
+                                    awardStar()
+                                    speak(if (isEnglish) "Great job Veer! There are $answer!" else "शाब्बास वीर! अगदी बरोबर! ${mrDigits[answer]} आहेत!")
+                                    shapeMode = true
+                                    postDelayed({ if (currentTab == 3 && currentPlaySubTab == 3) renderNext() }, 2200)
+                                } else {
+                                    fText.text = if (isEnglish) "Count again Veer! 😊" else "पुन्हा मोजून बघ वीर! 😊"
+                                    speak(if (isEnglish) "Let's count again Veer!" else "परत एकदा मोजूया वीर!")
+                                }
+                            }
+                        }
+                        row.addView(card)
+                    }
+                    bodyHolder.addView(row)
+                    i += 2
+                }
+                askCount()
+            }
+        }
+
+        renderNext()
+        scroll.addView(root)
+        return scroll
+    }
+
+    private fun saveDrawingBitmap(bitmap: Bitmap): Boolean {
+        return try {
+            val fileName = "veer_drawing_${System.currentTimeMillis()}.png"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/VeerSchool")
+                }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    }
+                    return true
+                }
+                false
+            } else {
+                val outFile = File(filesDir, fileName)
+                FileOutputStream(outFile).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                true
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -2074,13 +2636,95 @@ class MainActivity : Activity() {
                 1f
             )
         }
-        container.addView(drawPad)
 
+        // Stencil tracing bar
+        val stencilScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(4.dp(), 2.dp(), 4.dp(), 6.dp())
+        }
+        val stencilRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        stencilRow.addView(TextView(this).apply {
+            text = if (isEnglish) "Trace: " else "गिरवा: "
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#64748B"))
+        })
+        val stencilBtns = mutableListOf<TextView>()
+        drawingStencils.forEachIndexed { idx, st ->
+            val btn = TextView(this).apply {
+                text = if (isEnglish) st.enLabel else st.mrLabel
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTypeface(null, Typeface.BOLD)
+                setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp())
+                setTextColor(if (idx == 0) Color.WHITE else Color.parseColor("#334155"))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (idx == 0) "#7C3AED" else "#FFFFFF"))
+                    cornerRadius = 18f
+                    setStroke(2, Color.parseColor("#E2E8F0"))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    34.dp()
+                ).apply { setMargins(3.dp(), 0, 3.dp(), 0) }
+                setOnClickListener {
+                    drawPad.setStencilGlyph(st.glyph)
+                    stencilBtns.forEachIndexed { j, b ->
+                        val active = (j == idx)
+                        b.setTextColor(if (active) Color.WHITE else Color.parseColor("#334155"))
+                        b.background = GradientDrawable().apply {
+                            setColor(Color.parseColor(if (active) "#7C3AED" else "#FFFFFF"))
+                            cornerRadius = 18f
+                            setStroke(2, Color.parseColor("#E2E8F0"))
+                        }
+                    }
+                    if (st.glyph.isNotEmpty() && st.id != "star" && st.id != "heart") {
+                        speak(st.glyph)
+                    }
+                }
+            }
+            stencilBtns.add(btn)
+            stencilRow.addView(btn)
+        }
+        stencilScroll.addView(stencilRow)
+        container.addView(stencilScroll)
+
+        val padFrame = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#FFFDF7"))
+                cornerRadius = 24f
+                setStroke(5, Color.WHITE)
+            }
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply { setMargins(4.dp(), 0, 4.dp(), 6.dp()) }
+        }
+        padFrame.addView(drawPad)
+        container.addView(padFrame)
+
+        // Controls Dock
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(8.dp(), 8.dp(), 8.dp(), 6.dp())
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = 24f
+            }
+            elevation = 6f
+        }
+
+        // Row 1: Colors + Rainbow + Eraser
+        val colorScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val palette = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(6.dp(), 10.dp(), 6.dp(), 6.dp())
-            setBackgroundColor(Color.parseColor("#E2E8F0"))
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(2.dp(), 2.dp(), 2.dp(), 6.dp())
         }
 
         for (c in quizColors) {
@@ -2090,10 +2734,12 @@ class MainActivity : Activity() {
                     setColor(Color.parseColor(c.hex))
                     setStroke(4, Color.WHITE)
                 }
-                layoutParams = LinearLayout.LayoutParams(42.dp(), 42.dp()).apply {
-                    setMargins(5.dp(), 0, 5.dp(), 0)
+                elevation = 3f
+                layoutParams = LinearLayout.LayoutParams(38.dp(), 38.dp()).apply {
+                    setMargins(4.dp(), 0, 4.dp(), 0)
                 }
                 setOnClickListener {
+                    animatePop(this)
                     drawPad.setBrushColor(Color.parseColor(c.hex))
                     speak(if (isEnglish) c.enName else c.mrName)
                 }
@@ -2101,28 +2747,161 @@ class MainActivity : Activity() {
             palette.addView(dot)
         }
 
+        val rainbowBtn = TextView(this).apply {
+            text = "🌈"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#FEF3C7"))
+                setStroke(4, Color.parseColor("#EC4899"))
+            }
+            layoutParams = LinearLayout.LayoutParams(38.dp(), 38.dp()).apply {
+                setMargins(4.dp(), 0, 4.dp(), 0)
+            }
+            setOnClickListener {
+                animatePop(this)
+                drawPad.enableRainbowBrush()
+                speak(if (isEnglish) "Magic rainbow!" else "जादूचा इंद्रधनुष्य रंग!")
+            }
+        }
+        palette.addView(rainbowBtn)
+
+        val eraserBtn = TextView(this).apply {
+            text = "🧽"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#FCE7F3"))
+                setStroke(3, Color.parseColor("#DB2777"))
+            }
+            layoutParams = LinearLayout.LayoutParams(38.dp(), 38.dp()).apply {
+                setMargins(4.dp(), 0, 4.dp(), 0)
+            }
+            setOnClickListener {
+                animatePop(this)
+                drawPad.enableEraser()
+                speak(if (isEnglish) "Eraser" else "खोडरबर")
+            }
+        }
+        palette.addView(eraserBtn)
+        colorScroll.addView(palette)
+        dock.addView(colorScroll)
+
+        // Row 2: Brush Size + Undo + Clear + Save
+        val toolRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val sizeBox = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(4.dp(), 2.dp(), 4.dp(), 2.dp())
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F1F5F9"))
+                cornerRadius = 18f
+            }
+        }
+        val sizes = listOf(12f to "●", 24f to "⬤", 40f to "⚫")
+        val sizeBtns = mutableListOf<TextView>()
+        sizes.forEachIndexed { idx, (px, sym) ->
+            val sb = TextView(this).apply {
+                text = sym
+                textSize = when (idx) { 0 -> 10f; 1 -> 13f; else -> 16f }
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#1E293B"))
+                background = GradientDrawable().apply {
+                    setColor(if (idx == 1) Color.WHITE else Color.TRANSPARENT)
+                    cornerRadius = 14f
+                }
+                layoutParams = LinearLayout.LayoutParams(34.dp(), 34.dp())
+                setOnClickListener {
+                    drawPad.setBrushSize(px)
+                    sizeBtns.forEachIndexed { j, b ->
+                        b.background = GradientDrawable().apply {
+                            setColor(if (j == idx) Color.WHITE else Color.TRANSPARENT)
+                            cornerRadius = 14f
+                        }
+                    }
+                }
+            }
+            sizeBtns.add(sb)
+            sizeBox.addView(sb)
+        }
+        toolRow.addView(sizeBox)
+
+        toolRow.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        })
+
+        val undoBtn = TextView(this).apply {
+            text = "↩️"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#E2E8F0"))
+                cornerRadius = 18f
+            }
+            layoutParams = LinearLayout.LayoutParams(42.dp(), 38.dp()).apply {
+                setMargins(0, 0, 6.dp(), 0)
+            }
+            setOnClickListener {
+                animatePop(this)
+                drawPad.undoLast()
+            }
+        }
+        toolRow.addView(undoBtn)
+
         val clearBtn = TextView(this).apply {
             text = "🧹"
-            textSize = 24f
+            textSize = 18f
             gravity = Gravity.CENTER
-            setPadding(12.dp(), 4.dp(), 12.dp(), 4.dp())
             background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = 24f
+                setColor(Color.parseColor("#FEE2E2"))
+                cornerRadius = 18f
             }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                42.dp()
-            ).apply { setMargins(8.dp(), 0, 0, 0) }
+            layoutParams = LinearLayout.LayoutParams(42.dp(), 38.dp()).apply {
+                setMargins(0, 0, 6.dp(), 0)
+            }
             setOnClickListener {
+                animatePop(this)
                 drawPad.clearCanvas()
                 speak(if (isEnglish) "Clean page!" else "नवीन पान!")
             }
         }
-        palette.addView(clearBtn)
+        toolRow.addView(clearBtn)
 
-        container.addView(palette)
-        speak(if (isEnglish) "Veer, draw a pretty picture!" else "वीर, आता बोटाने सुंदर चित्र काढ!")
+        val saveBtn = TextView(this).apply {
+            text = if (isEnglish) "💾 Save" else "💾 सेव्ह"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(12.dp(), 6.dp(), 12.dp(), 6.dp())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#059669"), Color.parseColor("#0F766E"))
+            ).apply { cornerRadius = 18f }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                38.dp()
+            )
+            setOnClickListener {
+                animatePop(this)
+                val bmp = drawPad.exportBitmap()
+                if (bmp != null && saveDrawingBitmap(bmp)) {
+                    awardStar(if (isEnglish) "💾 Drawing saved! +1 ⭐" else "💾 चित्र सेव्ह झाले! +१ ⭐")
+                } else {
+                    Toast.makeText(this@MainActivity, if (isEnglish) "Could not save" else "सेव्ह करता आले नाही", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        toolRow.addView(saveBtn)
+        dock.addView(toolRow)
+
+        container.addView(dock)
+        speak(if (isEnglish) "Veer, draw a magic picture!" else "वीर, आता जादूचं सुंदर चित्र काढ!")
         return container
     }
 
@@ -2208,6 +2987,11 @@ class MainActivity : Activity() {
             stories.forEachIndexed { idx, story ->
                 val voiceKey = "story_${if (isEnglish) "en" else "mr"}_$idx"
                 val hasSaved = voiceFile(voiceKey).exists()
+                val waveView = MusicWaveView(this, Color.parseColor("#0284C7")).apply {
+                    layoutParams = LinearLayout.LayoutParams(26.dp(), 22.dp()).apply {
+                        setMargins(8.dp(), 0, 0, 0)
+                    }
+                }
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
@@ -2221,7 +3005,15 @@ class MainActivity : Activity() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { setMargins(4.dp(), 6.dp(), 4.dp(), 6.dp()) }
                     setOnClickListener {
-                        if (!playSavedVoice(voiceKey)) {
+                        animatePop(this)
+                        if (playSavedVoice(voiceKey)) {
+                            activeWaveView?.stopAnimating()
+                            activeWaveView = waveView
+                            waveView.startAnimating()
+                        } else {
+                            activeWaveView?.stopAnimating()
+                            activeWaveView = waveView
+                            waveView.startAnimating()
                             speak(if (isEnglish) story.enText else story.mrText)
                         }
                     }
@@ -2263,6 +3055,7 @@ class MainActivity : Activity() {
                 })
 
                 topRow.addView(titleBox)
+                topRow.addView(waveView)
                 card.addView(topRow)
                 addVoiceControlRow(card, voiceKey)
                 list.addView(card)
@@ -2273,6 +3066,11 @@ class MainActivity : Activity() {
                 val voiceKey = "poem_${if (isEnglish) "en" else "mr"}_$idx"
                 val hasSaved = voiceFile(voiceKey).exists()
                 val hasBundled = getRawResId(poem.rawResName) != 0
+                val waveView = MusicWaveView(this, Color.parseColor("#6366F1")).apply {
+                    layoutParams = LinearLayout.LayoutParams(26.dp(), 22.dp()).apply {
+                        setMargins(8.dp(), 0, 0, 0)
+                    }
+                }
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
@@ -2286,7 +3084,15 @@ class MainActivity : Activity() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { setMargins(4.dp(), 6.dp(), 4.dp(), 6.dp()) }
                     setOnClickListener {
-                        if (!playSavedVoice(voiceKey) && !playBundledRawAudio(poem.rawResName)) {
+                        animatePop(this)
+                        if (playSavedVoice(voiceKey) || playBundledRawAudio(poem.rawResName)) {
+                            activeWaveView?.stopAnimating()
+                            activeWaveView = waveView
+                            waveView.startAnimating()
+                        } else {
+                            activeWaveView?.stopAnimating()
+                            activeWaveView = waveView
+                            waveView.startAnimating()
                             recitePoem(poem.lines)
                         }
                     }
@@ -2330,6 +3136,7 @@ class MainActivity : Activity() {
                 })
 
                 topRow.addView(titleBox)
+                topRow.addView(waveView)
                 card.addView(topRow)
 
                 card.addView(View(this).apply {
@@ -2366,58 +3173,305 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private class DrawingView(context: Context) : View(context) {
-        private val strokes = mutableListOf<Pair<Path, Paint>>()
-        private var currentColor = Color.parseColor("#EF4444")
-        private var currentPath = Path()
-        private var currentPaint = makePaint(currentColor)
+    private class ConfettiView(context: Context) : View(context) {
+        private data class Piece(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Int, val size: Float)
+        private val pieces = mutableListOf<Piece>()
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val palette = intArrayOf(
+            Color.parseColor("#EF4444"),
+            Color.parseColor("#F59E0B"),
+            Color.parseColor("#22C55E"),
+            Color.parseColor("#3B82F6"),
+            Color.parseColor("#EC4899"),
+            Color.parseColor("#A855F7")
+        )
+        private var animator: ValueAnimator? = null
 
-        private fun makePaint(color: Int) = Paint().apply {
-            this.color = color
-            isAntiAlias = true
-            strokeWidth = 22f
-            style = Paint.Style.STROKE
-            strokeJoin = Paint.Join.ROUND
-            strokeCap = Paint.Cap.ROUND
+        fun burst() {
+            pieces.clear()
+            val w = if (width > 0) width.toFloat() else 900f
+            for (i in 0..29) {
+                pieces.add(
+                    Piece(
+                        x = (0.1f + Math.random().toFloat() * 0.8f) * w,
+                        y = -20f - (Math.random().toFloat() * 140f),
+                        vx = (Math.random().toFloat() - 0.5f) * 9f,
+                        vy = 7f + Math.random().toFloat() * 11f,
+                        color = palette[i % palette.size],
+                        size = 14f + Math.random().toFloat() * 14f
+                    )
+                )
+            }
+            animator?.cancel()
+            animator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1600L
+                addUpdateListener {
+                    val h = if (height > 0) height.toFloat() else 1600f
+                    for (p in pieces) {
+                        p.x += p.vx
+                        p.y += p.vy
+                        p.vy += 0.25f
+                        if (p.y > h + 60f) p.y = h + 80f
+                    }
+                    invalidate()
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        pieces.clear()
+                        invalidate()
+                    }
+                })
+                start()
+            }
         }
 
-        fun setBrushColor(color: Int) {
-            currentColor = color
-            currentPaint = makePaint(color)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            for (p in pieces) {
+                paint.color = p.color
+                canvas.drawCircle(p.x, p.y, p.size / 2f, paint)
+            }
+        }
+    }
+
+    private class MusicWaveView(context: Context, color: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        private var phase = 0f
+        private var running = false
+        private var animator: ValueAnimator? = null
+
+        fun startAnimating() {
+            running = true
+            animator?.cancel()
+            animator = ValueAnimator.ofFloat(0f, (Math.PI * 2).toFloat()).apply {
+                duration = 750L
+                repeatCount = ValueAnimator.INFINITE
+                addUpdateListener {
+                    phase = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
         }
 
-        fun clearCanvas() {
-            strokes.clear()
-            currentPath.reset()
+        fun stopAnimating() {
+            running = false
+            animator?.cancel()
+            animator = null
             invalidate()
         }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            canvas.drawColor(Color.parseColor("#FFFDF7"))
-            for ((path, paint) in strokes) {
-                canvas.drawPath(path, paint)
+            if (!running) return
+            val bars = 4
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val barW = w / 7f
+            val gap = barW
+            for (i in 0 until bars) {
+                val frac = 0.28f + 0.72f * Math.abs(Math.sin((phase + i * 0.9f).toDouble())).toFloat()
+                val left = i * (barW + gap)
+                val top = h * (1f - frac)
+                canvas.drawRoundRect(RectF(left, top, left + barW, h), barW / 2f, barW / 2f, paint)
             }
-            canvas.drawPath(currentPath, currentPaint)
+        }
+    }
+
+    private class ShapeBadgeView(context: Context, private val shapeId: String, color: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.FILL
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            val cy = h / 2f
+            val r = Math.min(w, h) * 0.42f
+            when (shapeId) {
+                "circle" -> canvas.drawCircle(cx, cy, r, paint)
+                "square" -> canvas.drawRoundRect(RectF(cx - r, cy - r, cx + r, cy + r), r * 0.22f, r * 0.22f, paint)
+                "triangle" -> {
+                    val path = Path().apply {
+                        moveTo(cx, cy - r)
+                        lineTo(cx + r, cy + r * 0.85f)
+                        lineTo(cx - r, cy + r * 0.85f)
+                        close()
+                    }
+                    canvas.drawPath(path, paint)
+                }
+                "star" -> {
+                    val path = Path()
+                    val inner = r * 0.45f
+                    for (i in 0 until 10) {
+                        val angle = Math.toRadians((i * 36 - 90).toDouble())
+                        val rad = if (i % 2 == 0) r else inner
+                        val px = cx + (rad * Math.cos(angle)).toFloat()
+                        val py = cy + (rad * Math.sin(angle)).toFloat()
+                        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    }
+                    path.close()
+                    canvas.drawPath(path, paint)
+                }
+                "heart" -> {
+                    val path = Path().apply {
+                        moveTo(cx, cy + r * 0.85f)
+                        cubicTo(cx - r * 1.25f, cy + r * 0.1f, cx - r * 1.1f, cy - r * 0.95f, cx, cy - r * 0.35f)
+                        cubicTo(cx + r * 1.1f, cy - r * 0.95f, cx + r * 1.25f, cy + r * 0.1f, cx, cy + r * 0.85f)
+                        close()
+                    }
+                    canvas.drawPath(path, paint)
+                }
+            }
+        }
+    }
+
+    private class DrawingView(context: Context) : View(context) {
+        private data class DrawPoint(val x: Float, val y: Float, val hue: Float)
+        private data class Stroke(val mode: String, val color: Int, val width: Float, val points: MutableList<DrawPoint>)
+
+        private val strokes = mutableListOf<Stroke>()
+        private var activeStroke: Stroke? = null
+        private var currentMode = "color"
+        private var currentColor = Color.parseColor("#EF4444")
+        private var currentWidth = 24f
+        private var hue = 0f
+        private var stencilGlyph = ""
+
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+        }
+        private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
+        private val clearXfer = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        private val stencilPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(68, 100, 116, 139)
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+        }
+
+        fun setBrushColor(color: Int) {
+            currentMode = "color"
+            currentColor = color
+        }
+
+        fun enableRainbowBrush() {
+            currentMode = "rainbow"
+        }
+
+        fun enableEraser() {
+            currentMode = "eraser"
+        }
+
+        fun setBrushSize(sizePx: Float) {
+            currentWidth = sizePx
+        }
+
+        fun setStencilGlyph(glyph: String) {
+            stencilGlyph = glyph
+            invalidate()
+        }
+
+        fun undoLast() {
+            if (strokes.isNotEmpty()) {
+                strokes.removeAt(strokes.lastIndex)
+                invalidate()
+            }
+        }
+
+        fun clearCanvas() {
+            strokes.clear()
+            activeStroke = null
+            invalidate()
+        }
+
+        fun exportBitmap(): Bitmap? {
+            if (width <= 0 || height <= 0) return null
+            val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            draw(c)
+            return bmp
+        }
+
+        private fun drawStrokeOn(canvas: Canvas, s: Stroke) {
+            val pts = s.points
+            if (pts.isEmpty()) return
+            strokePaint.strokeWidth = s.width
+            strokePaint.xfermode = if (s.mode == "eraser") clearXfer else null
+            dotPaint.xfermode = if (s.mode == "eraser") clearXfer else null
+
+            if (pts.size == 1) {
+                dotPaint.color = when (s.mode) {
+                    "eraser" -> Color.BLACK
+                    "rainbow" -> Color.HSVToColor(floatArrayOf(pts[0].hue, 0.92f, 0.95f))
+                    else -> s.color
+                }
+                canvas.drawCircle(pts[0].x, pts[0].y, s.width / 2f, dotPaint)
+                return
+            }
+
+            if (s.mode == "rainbow") {
+                for (i in 1 until pts.size) {
+                    strokePaint.color = Color.HSVToColor(floatArrayOf(pts[i].hue, 0.92f, 0.95f))
+                    canvas.drawLine(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y, strokePaint)
+                }
+            } else {
+                strokePaint.color = if (s.mode == "eraser") Color.BLACK else s.color
+                val path = Path().apply {
+                    moveTo(pts[0].x, pts[0].y)
+                    for (i in 1 until pts.size) {
+                        lineTo(pts[i].x, pts[i].y)
+                    }
+                }
+                canvas.drawPath(path, strokePaint)
+            }
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            // Warm cream background
+            canvas.drawColor(Color.parseColor("#FFFDF7"))
+
+            // Faint tracing stencil underneath strokes
+            if (stencilGlyph.isNotEmpty()) {
+                val size = Math.min(width, height) * 0.58f
+                stencilPaint.textSize = size
+                val fm = stencilPaint.fontMetrics
+                val baseline = (height / 2f) - ((fm.ascent + fm.descent) / 2f)
+                canvas.drawText(stencilGlyph, width / 2f, baseline, stencilPaint)
+            }
+
+            // Dedicated offscreen layer so eraser NEVER removes background or stencil
+            val saveCount = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+            for (s in strokes) drawStrokeOn(canvas, s)
+            activeStroke?.let { drawStrokeOn(canvas, it) }
+            canvas.restoreToCount(saveCount)
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    currentPath = Path()
-                    currentPath.moveTo(event.x, event.y)
+                    hue = (hue + 8f) % 360f
+                    val w = if (currentMode == "eraser") Math.max(36f, currentWidth + 16f) else currentWidth
+                    activeStroke = Stroke(currentMode, currentColor, w, mutableListOf(DrawPoint(event.x, event.y, hue)))
                     invalidate()
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    currentPath.lineTo(event.x, event.y)
+                    hue = (hue + 6f) % 360f
+                    activeStroke?.points?.add(DrawPoint(event.x, event.y, hue))
                     invalidate()
                     return true
                 }
-                MotionEvent.ACTION_UP -> {
-                    strokes.add(Pair(currentPath, currentPaint))
-                    currentPath = Path()
-                    currentPaint = makePaint(currentColor)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    activeStroke?.let { strokes.add(it) }
+                    activeStroke = null
                     invalidate()
                     return true
                 }
