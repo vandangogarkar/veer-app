@@ -1839,6 +1839,11 @@ class MainActivity : Activity() {
             "🎶" -> "pic_xylophone"
             "🐃" -> "pic_yak"
             "🦓" -> "pic_zebra"
+            "🚗" -> "pic_car"
+            "🦋" -> "pic_butterfly"
+            "🌸" -> "pic_flower"
+            "🐑" -> "pic_sheep"
+            "🐸" -> "pic_frog"
             "🦁" -> "pic_lion"
             "🐘" -> "pic_elephant"
             "🐶" -> "pic_dog"
@@ -2499,7 +2504,7 @@ class MainActivity : Activity() {
                             }
                         }
                     }
-                    card.addView(TextView(this).apply { text = animal.emoji; textSize = 52f; gravity = Gravity.CENTER })
+                    if (!addRealPhoto(card, animal.emoji)) card.addView(TextView(this).apply { text = animal.emoji; textSize = 52f; gravity = Gravity.CENTER })
                     card.addView(TextView(this).apply {
                         text = if (isEnglish) animal.enName else animal.mrName
                         textSize = 17f
