@@ -2723,10 +2723,10 @@ class MainActivity : Activity() {
         }
 
         val drawPad = DrawingView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
+            // FrameLayout च्या आत असल्याने पूर्ण उंची द्यावी लागते
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
 
