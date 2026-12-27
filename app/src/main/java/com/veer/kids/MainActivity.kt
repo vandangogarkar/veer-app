@@ -363,16 +363,21 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#FFF8E7"))
-            setPadding(8.dp(), 12.dp(), 8.dp(), 8.dp())
+            setBackgroundColor(Color.parseColor("#FFF7FB"))
+            setPadding(10.dp(), 10.dp(), 10.dp(), 8.dp())
         }
 
         val header = TextView(this).apply {
-            text = "🌟 वीरची शाळा • Veer's School 🌟"
-            textSize = 20f
+            text = "🎓 वीरची शाळा"
+            textSize = 23f
             gravity = Gravity.CENTER
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#1E3A8A"))
+            setTextColor(Color.parseColor("#312E81"))
+            setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#F0ABFC"), Color.parseColor("#93C5FD"), Color.parseColor("#A7F3D0"))
+            ).apply { cornerRadius = 24.dp().toFloat() }
         }
 
         val subHeader = TextView(this).apply {
@@ -973,6 +978,59 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun roundedCard(fill: String, stroke: String, radiusDp: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(Color.parseColor(fill))
+            cornerRadius = radiusDp.dp().toFloat()
+            setStroke(1.dp(), Color.parseColor(stroke))
+        }
+
+    private fun buildDashboardTile(emoji: String, title: String, color: String, tab: Int): View {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(7.dp(), 9.dp(), 7.dp(), 9.dp())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor(color), Color.parseColor(color).let { blendWithWhite(it, 0.22f) })
+            ).apply {
+                cornerRadius = 24.dp().toFloat()
+                setStroke(2.dp(), Color.WHITE)
+            }
+            elevation = 3.dp().toFloat()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { switchTab(tab) }
+            addView(TextView(this@MainActivity).apply {
+                text = emoji
+                textSize = 29f
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = title
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(0, 5.dp(), 0, 0)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "›"
+                textSize = 22f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+            })
+        }
+    }
+
+    private fun blendWithWhite(color: Int, amount: Float): Int {
+        val r = Color.red(color) + ((255 - Color.red(color)) * amount).toInt()
+        val g = Color.green(color) + ((255 - Color.green(color)) * amount).toInt()
+        val b = Color.blue(color) + ((255 - Color.blue(color)) * amount).toInt()
+        return Color.rgb(r.coerceAtMost(255), g.coerceAtMost(255), b.coerceAtMost(255))
+    }
+
     private fun buildAboutVeerView(): View {
         val cards = getAboutVeerCards()
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
@@ -980,6 +1038,143 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(2.dp(), 2.dp(), 2.dp(), 12.dp())
         }
+
+        // Colorful Premium home dashboard; all shortcuts open the existing feature screens.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#7C3AED"), Color.parseColor("#EC4899"), Color.parseColor("#FB923C"))
+            ).apply { cornerRadius = 28.dp().toFloat() }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(3.dp(), 3.dp(), 3.dp(), 12.dp()) }
+            setOnClickListener {
+                speak(if (isEnglish) "Hello Veer! Welcome to your happy learning world!" else "हॅलो वीर! तुझ्या आनंदी शिकण्याच्या जगात स्वागत आहे!")
+            }
+        }
+        hero.addView(TextView(this).apply {
+            text = if (isEnglish) "Hello, Veer! 😊" else "हॅलो वीर! 😊"
+            textSize = 25f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        })
+        hero.addView(TextView(this).apply {
+            text = if (isEnglish) "Let's learn, play and grow!" else "चला शिकूया, खेळूया आणि मोठे होऊया!"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, 5.dp(), 0, 0)
+        })
+        list.addView(hero)
+
+        val progressCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14.dp(), 10.dp(), 14.dp(), 10.dp())
+            background = roundedCard("#FFFFFF", "#E9D5FF", 22)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(3.dp(), 0, 3.dp(), 12.dp()) }
+        }
+        progressCard.addView(TextView(this).apply {
+            text = if (isEnglish) "🏆  Your learning adventure starts here!" else "🏆  चला, आज काहीतरी नवीन शिकूया!"
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#4C1D95"))
+            gravity = Gravity.CENTER
+        })
+        progressCard.addView(TextView(this).apply {
+            text = if (isEnglish) "Tap a colorful card to explore" else "रंगीत कार्डवर टॅप करून सुरुवात कर"
+            textSize = 12f
+            setTextColor(Color.parseColor("#64748B"))
+            gravity = Gravity.CENTER
+            setPadding(0, 3.dp(), 0, 0)
+        })
+        list.addView(progressCard)
+
+        val sectionTitle = TextView(this).apply {
+            text = if (isEnglish) "✨ Explore Veer's World" else "✨ वीरचं मजेशीर जग"
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#312E81"))
+            setPadding(7.dp(), 4.dp(), 7.dp(), 8.dp())
+        }
+        list.addView(sectionTitle)
+
+        val dashboardRows = listOf(
+            listOf(Triple("👦", if (isEnglish) "My Profile" else "मी वीर", "#F472B6"),
+                   Triple("👨‍👩‍👦", if (isEnglish) "Family" else "कुटुंब", "#F59E0B"),
+                   Triple("📚", if (isEnglish) "Learn" else "शिका", "#22C55E")),
+            listOf(Triple("🎮", if (isEnglish) "Games & Drawing" else "खेळ व चित्रकला", "#8B5CF6"),
+                   Triple("📖", if (isEnglish) "Stories & Poems" else "गोष्टी व कविता", "#0EA5E9"))
+        )
+        for ((rowIndex, rowItems) in dashboardRows.withIndex()) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 0, 0, 9.dp()) }
+            }
+            for ((itemIndex, item) in rowItems.withIndex()) {
+                val targetTab = when {
+                    rowIndex == 0 && itemIndex == 0 -> 0
+                    rowIndex == 0 && itemIndex == 1 -> 1
+                    rowIndex == 0 && itemIndex == 2 -> 2
+                    rowIndex == 1 && itemIndex == 0 -> 3
+                    else -> 4
+                }
+                row.addView(buildDashboardTile(item.first, item.second, item.third, targetTab).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, 112.dp(), 1f).apply {
+                        setMargins(4.dp(), 0, 4.dp(), 0)
+                    }
+                })
+            }
+            list.addView(row)
+        }
+
+        val quickRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(3.dp(), 5.dp(), 3.dp(), 12.dp())
+        }
+        val quickActions = listOf(
+            Triple("🎨", if (isEnglish) "Color Quiz" else "रंग ओळखा", 0),
+            Triple("✏️", if (isEnglish) "Drawing" else "चित्र काढा", 1),
+            Triple("⭐", if (isEnglish) "Keep Shining!" else "शाब्बास वीर!", 2)
+        )
+        for ((emoji, label, action) in quickActions) {
+            val q = TextView(this).apply {
+                text = "$emoji\\n$label"
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#4338CA"))
+                gravity = Gravity.CENTER
+                setPadding(5.dp(), 10.dp(), 5.dp(), 10.dp())
+                background = roundedCard("#FFFFFF", "#E0E7FF", 18)
+                setOnClickListener {
+                    when (action) {
+                        0 -> { currentPlaySubTab = 0; switchTab(3) }
+                        1 -> { currentPlaySubTab = 1; switchTab(3) }
+                        else -> speak(if (isEnglish) "Amazing work, Veer! You are a star!" else "खूप छान वीर! तू एक चमकता तारा आहेस!")
+                    }
+                }
+            }
+            quickRow.addView(q, LinearLayout.LayoutParams(0, 74.dp(), 1f).apply {
+                setMargins(4.dp(), 0, 4.dp(), 0)
+            })
+        }
+        list.addView(quickRow)
+
+        list.addView(TextView(this).apply {
+            text = if (isEnglish) "💜 My Profile & Family Memories" else "💜 माझी माहिती आणि कुटुंबाच्या आठवणी"
+            textSize = 17f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#312E81"))
+            setPadding(7.dp(), 8.dp(), 7.dp(), 8.dp())
+        })
 
         val bannerResId = getDrawableResId("veer_aai_baba")
         if (bannerResId != 0) {
