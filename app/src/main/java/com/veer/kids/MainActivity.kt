@@ -832,13 +832,11 @@ class MainActivity : Activity() {
                 if (status == TextToSpeech.SUCCESS) {
                     isTtsReady = true
                     applyTtsLanguage()
-                    speak("नमस्कार वीर प्रथमेश गोगरकर! आई सीमा आणि बाबा प्रथमेशचा लाडका वीर!")
                 } else {
                     tts = TextToSpeech(this) { fallbackStatus ->
                         if (fallbackStatus == TextToSpeech.SUCCESS) {
                             isTtsReady = true
                             applyTtsLanguage()
-                            speak("नमस्कार वीर प्रथमेश गोगरकर! आई सीमा आणि बाबा प्रथमेशचा लाडका वीर!")
                         }
                     }
                 }
