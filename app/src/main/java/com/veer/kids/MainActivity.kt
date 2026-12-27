@@ -15,7 +15,12 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.ExifInterface
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.media.ToneGenerator
+import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -48,6 +53,10 @@ class MainActivity : Activity() {
     private var currentPlaySubTab = 0
     private var currentStorySubTab = 0
     private var pendingPhotoKey: String? = null
+    private var pendingRecordKey: String? = null
+    private var recordingVoiceKey: String? = null
+    private var mediaRecorder: MediaRecorder? = null
+    private var mediaPlayer: MediaPlayer? = null
 
     private lateinit var mrLangBtn: TextView
     private lateinit var enLangBtn: TextView
@@ -65,6 +74,7 @@ class MainActivity : Activity() {
         private const val KEY_ADDRESS = "home_address"
         private const val KEY_FAMILY = "family_members_json"
         private const val REQ_PICK_PHOTO = 202
+        private const val REQ_RECORD_AUDIO = 203
     }
 
     private data class LearnCard(
@@ -577,9 +587,209 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
+    private fun voiceFile(key: String): File = File(filesDir, "voice_$key.m4a")
+
+    private fun stopPlayback() {
+        try { tts?.stop() } catch (_: Exception) { }
+        try {
+            mediaPlayer?.stop()
+        } catch (_: Exception) { }
+        try {
+            mediaPlayer?.release()
+        } catch (_: Exception) { }
+        mediaPlayer = null
+    }
+
+    private fun stopAllAudio() {
+        stopPlayback()
+        if (mediaRecorder != null) {
+            try { mediaRecorder?.stop() } catch (_: Exception) { }
+            try { mediaRecorder?.release() } catch (_: Exception) { }
+            mediaRecorder = null
+            recordingVoiceKey = null
+        }
+    }
+
+    private fun playSavedVoice(key: String): Boolean {
+        val file = voiceFile(key)
+        if (!file.exists() || file.length() < 200L) return false
+        return try {
+            stopAllAudio()
+            val mp = MediaPlayer()
+            mp.setDataSource(file.absolutePath)
+            mp.setOnCompletionListener {
+                try { mp.release() } catch (_: Exception) { }
+                if (mediaPlayer === mp) mediaPlayer = null
+            }
+            mp.prepare()
+            mp.start()
+            mediaPlayer = mp
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun toggleVoiceRecording(key: String) {
+        if (recordingVoiceKey == key && mediaRecorder != null) {
+            val savedFile = voiceFile(key)
+            try {
+                mediaRecorder?.stop()
+            } catch (_: Exception) {
+                savedFile.delete()
+            }
+            try {
+                mediaRecorder?.release()
+            } catch (_: Exception) { }
+            mediaRecorder = null
+            recordingVoiceKey = null
+            if (savedFile.exists() && savedFile.length() > 200L) {
+                Toast.makeText(
+                    this,
+                    if (isEnglish) "❤️ Mom's voice saved!" else "❤️ आईचा आवाज सेव्ह झाला!",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            switchTab(4)
+            return
+        }
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingRecordKey = key
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RECORD_AUDIO)
+            return
+        }
+
+        startRecording(key)
+    }
+
+    private fun startRecording(key: String) {
+        stopAllAudio()
+        val outFile = voiceFile(key)
+        try {
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                MediaRecorder(this)
+            } else {
+                @Suppress("DEPRECATION")
+                MediaRecorder()
+            }
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setAudioEncodingBitRate(96000)
+            recorder.setOutputFile(outFile.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            mediaRecorder = recorder
+            recordingVoiceKey = key
+            Toast.makeText(
+                this,
+                if (isEnglish) "🎤 Recording Mom's voice..." else "🎤 आईचा आवाज रेकॉर्ड होत आहे...",
+                Toast.LENGTH_SHORT
+            ).show()
+            switchTab(4)
+        } catch (_: Exception) {
+            try { mediaRecorder?.release() } catch (_: Exception) { }
+            mediaRecorder = null
+            recordingVoiceKey = null
+            Toast.makeText(
+                this,
+                if (isEnglish) "Please add RECORD_AUDIO permission in AndroidManifest.xml" else "रेकॉर्डिंग सुरू करता आलं नाही (मायक्रोफोन परवानगी तपासा)",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_RECORD_AUDIO) {
+            val key = pendingRecordKey
+            pendingRecordKey = null
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED && key != null) {
+                startRecording(key)
+            } else {
+                Toast.makeText(
+                    this,
+                    if (isEnglish) "Microphone permission needed" else "आवाज रेकॉर्ड करण्यासाठी मायक्रोफोनची परवानगी द्या",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun addVoiceControlRow(parent: LinearLayout, voiceKey: String) {
+        val isRec = (recordingVoiceKey == voiceKey)
+        val hasSaved = voiceFile(voiceKey).exists()
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 10.dp(), 0, 0)
+        }
+
+        val recBtn = TextView(this).apply {
+            text = when {
+                isRec -> if (isEnglish) "⏹️ Stop & Save Voice" else "⏹️ थांबवा आणि सेव्ह करा"
+                hasSaved -> if (isEnglish) "🎤 Re-record Mom" else "🎤 पुन्हा रेकॉर्ड करा"
+                else -> if (isEnglish) "🎤 Record Mom's Voice" else "🎤 आईचा आवाज रेकॉर्ड करा"
+            }
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(10.dp(), 7.dp(), 10.dp(), 7.dp())
+            background = GradientDrawable().apply {
+                setColor(
+                    Color.parseColor(
+                        when {
+                            isRec -> "#DC2626"
+                            hasSaved -> "#0F766E"
+                            else -> "#7C3AED"
+                        }
+                    )
+                )
+                cornerRadius = 20f
+            }
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { toggleVoiceRecording(voiceKey) }
+        }
+        row.addView(recBtn)
+
+        if (hasSaved && !isRec) {
+            val delBtn = TextView(this).apply {
+                text = "🗑️"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setPadding(12.dp(), 6.dp(), 12.dp(), 6.dp())
+                background = GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 20f
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(8.dp(), 0, 0, 0) }
+                setOnClickListener {
+                    stopPlayback()
+                    voiceFile(voiceKey).delete()
+                    Toast.makeText(
+                        this@MainActivity,
+                        if (isEnglish) "Voice removed" else "आवाज काढून टाकला",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    switchTab(4)
+                }
+            }
+            row.addView(delBtn)
+        }
+
+        parent.addView(row)
+    }
+
     private fun switchTab(index: Int) {
         currentTab = index
-        try { tts?.stop() } catch (_: Exception) { }
+        stopAllAudio()
         contentFrame.removeAllViews()
         when (index) {
             0 -> contentFrame.addView(buildAboutVeerView())
@@ -1606,16 +1816,17 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(4.dp(), 0, 4.dp(), 12.dp()) }
-            setOnClickListener { tts?.stop() }
+            setOnClickListener { stopAllAudio() }
         }
         list.addView(stopBtn)
 
         if (currentStorySubTab == 0) {
-            for (story in stories) {
+            stories.forEachIndexed { idx, story ->
+                val voiceKey = "story_${if (isEnglish) "en" else "mr"}_$idx"
+                val hasSaved = voiceFile(voiceKey).exists()
                 val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(16.dp(), 18.dp(), 16.dp(), 18.dp())
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
                     background = GradientDrawable().apply {
                         setColor(Color.parseColor(story.bgHex))
                         cornerRadius = 32f
@@ -1626,15 +1837,22 @@ class MainActivity : Activity() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { setMargins(4.dp(), 6.dp(), 4.dp(), 6.dp()) }
                     setOnClickListener {
-                        speak(if (isEnglish) story.enText else story.mrText)
+                        if (!playSavedVoice(voiceKey)) {
+                            speak(if (isEnglish) story.enText else story.mrText)
+                        }
                     }
                 }
 
-                val icon = TextView(this).apply {
-                    text = story.emoji
-                    textSize = 42f
-                    setPadding(0, 0, 14.dp(), 0)
+                val topRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                 }
+
+                topRow.addView(TextView(this).apply {
+                    text = story.emoji
+                    textSize = 40f
+                    setPadding(0, 0, 14.dp(), 0)
+                })
 
                 val titleBox = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -1649,19 +1867,27 @@ class MainActivity : Activity() {
                 })
 
                 titleBox.addView(TextView(this).apply {
-                    text = if (isEnglish) "🔊 Tap to listen" else "🔊 गोष्ट ऐकण्यासाठी टच करा"
-                    textSize = 13f
+                    text = if (hasSaved) {
+                        if (isEnglish) "❤️ Mom's voice saved • Tap to play" else "❤️ आईचा आवाज तयार आहे • ऐकण्यासाठी टच करा"
+                    } else {
+                        if (isEnglish) "🔊 Tap to listen" else "🔊 गोष्ट ऐकण्यासाठी टच करा"
+                    }
+                    textSize = 12f
+                    setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#475569"))
-                    setPadding(0, 4.dp(), 0, 0)
+                    setPadding(0, 3.dp(), 0, 0)
                 })
 
-                card.addView(icon)
-                card.addView(titleBox)
+                topRow.addView(titleBox)
+                card.addView(topRow)
+                addVoiceControlRow(card, voiceKey)
                 list.addView(card)
             }
         } else {
             val poems = if (isEnglish) enPoems else mrPoems
-            for (poem in poems) {
+            poems.forEachIndexed { idx, poem ->
+                val voiceKey = "poem_${if (isEnglish) "en" else "mr"}_$idx"
+                val hasSaved = voiceFile(voiceKey).exists()
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
@@ -1675,7 +1901,9 @@ class MainActivity : Activity() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { setMargins(4.dp(), 6.dp(), 4.dp(), 6.dp()) }
                     setOnClickListener {
-                        recitePoem(poem.lines)
+                        if (!playSavedVoice(voiceKey)) {
+                            recitePoem(poem.lines)
+                        }
                     }
                 }
 
@@ -1703,7 +1931,11 @@ class MainActivity : Activity() {
                 })
 
                 titleBox.addView(TextView(this).apply {
-                    text = if (isEnglish) "🔊 Tap to recite" else "🔊 कविता ऐकण्यासाठी टच करा"
+                    text = if (hasSaved) {
+                        if (isEnglish) "❤️ Mom's voice saved • Tap to play" else "❤️ आईचा आवाज तयार आहे • ऐकण्यासाठी टच करा"
+                    } else {
+                        if (isEnglish) "🔊 Tap to recite" else "🔊 गोड आवाजात कविता ऐका"
+                    }
                     textSize = 12f
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#475569"))
@@ -1729,6 +1961,7 @@ class MainActivity : Activity() {
                     setLineSpacing(4f, 1.15f)
                 })
 
+                addVoiceControlRow(card, voiceKey)
                 list.addView(card)
             }
         }
@@ -1739,6 +1972,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        stopAllAudio()
         tts?.stop()
         tts?.shutdown()
         toneGen?.release()
