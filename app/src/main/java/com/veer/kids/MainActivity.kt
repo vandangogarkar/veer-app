@@ -1609,6 +1609,23 @@ class MainActivity : Activity() {
                 return
             }
         }
+        if (photoKey == "photo_prathamesh") {
+            val defaultRes = getDrawableResId("baba_prathamesh")
+            if (defaultRes != 0) {
+                val imgView = ImageView(this).apply {
+                    setImageResource(defaultRes)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.WHITE)
+                    }
+                    clipToOutline = true
+                    layoutParams = LinearLayout.LayoutParams(86.dp(), 86.dp())
+                }
+                container.addView(imgView)
+                return
+            }
+        }
         val emojiView = TextView(this).apply {
             text = emoji
             textSize = 44f
