@@ -116,7 +116,8 @@ class MainActivity : Activity() {
         val title: String,
         val lines: String,
         val speechText: String,
-        val bgHex: String
+        val bgHex: String,
+        val rawResName: String? = null
     )
 
     private val cardColors = listOf(
@@ -313,7 +314,8 @@ class MainActivity : Activity() {
             "Twinkle, Twinkle, Little Star",
             "Twinkle, twinkle, little star,\nHow I wonder what you are!\nUp above the world so high,\nLike a diamond in the sky!\nTwinkle, twinkle, little star,\nHow I wonder what you are!",
             "Twinkle, twinkle, little star! How I wonder what you are! Up above the world so high, like a diamond in the sky! Twinkle, twinkle, little star! How I wonder what you are!",
-            "#FEF08A"
+            "#FEF08A",
+            "twinkle_twinkle"
         ),
         PoemItem(
             "🐑",
@@ -671,6 +673,33 @@ class MainActivity : Activity() {
                 if (mediaPlayer === mp) mediaPlayer = null
             }
             mp.prepare()
+            mp.start()
+            mediaPlayer = mp
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun getRawResId(rawResName: String?): Int {
+        if (rawResName.isNullOrBlank()) return 0
+        return try {
+            resources.getIdentifier(rawResName, "raw", packageName)
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    private fun playBundledRawAudio(rawResName: String?): Boolean {
+        val resId = getRawResId(rawResName)
+        if (resId == 0) return false
+        return try {
+            stopAllAudio()
+            val mp = MediaPlayer.create(this, resId) ?: return false
+            mp.setOnCompletionListener {
+                try { mp.release() } catch (_: Exception) { }
+                if (mediaPlayer === mp) mediaPlayer = null
+            }
             mp.start()
             mediaPlayer = mp
             true
@@ -1980,6 +2009,7 @@ class MainActivity : Activity() {
             poems.forEachIndexed { idx, poem ->
                 val voiceKey = "poem_${if (isEnglish) "en" else "mr"}_$idx"
                 val hasSaved = voiceFile(voiceKey).exists()
+                val hasBundled = getRawResId(poem.rawResName) != 0
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
@@ -1993,7 +2023,7 @@ class MainActivity : Activity() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { setMargins(4.dp(), 6.dp(), 4.dp(), 6.dp()) }
                     setOnClickListener {
-                        if (!playSavedVoice(voiceKey)) {
+                        if (!playSavedVoice(voiceKey) && !playBundledRawAudio(poem.rawResName)) {
                             recitePoem(poem.lines)
                         }
                     }
@@ -2025,6 +2055,8 @@ class MainActivity : Activity() {
                 titleBox.addView(TextView(this).apply {
                     text = if (hasSaved) {
                         if (getAudioKind(voiceKey) == "mp3") { if (isEnglish) "🎵 MP3 saved • Tap to play" else "🎵 MP3 गाणे तयार आहे • ऐकण्यासाठी टच करा" } else { if (isEnglish) "❤️ Mom's voice saved • Tap to play" else "❤️ आईचा आवाज तयार आहे • ऐकण्यासाठी टच करा" }
+                    } else if (hasBundled) {
+                        if (isEnglish) "🎶 Song ready • Tap to play" else "🎶 गाणे तयार आहे • ऐकण्यासाठी टच करा"
                     } else {
                         if (isEnglish) "🔊 Tap to recite" else "🔊 गोड आवाजात कविता ऐका"
                     }
