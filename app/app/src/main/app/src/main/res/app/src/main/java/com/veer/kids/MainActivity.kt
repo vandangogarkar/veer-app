@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private var isEnglish = false
     private var currentTab = 0
     private var currentLearnSubTab = 0
+    private var currentPlaySubTab = 0
     private var pendingPhotoKey: String? = null
 
     private lateinit var mrLangBtn: TextView
@@ -253,7 +254,6 @@ class MainActivity : Activity() {
             setPadding(8.dp(), 12.dp(), 8.dp(), 8.dp())
         }
 
-        // Cheerful Header
         val header = TextView(this).apply {
             text = "🌟 वीरची शाळा • Veer's School 🌟"
             textSize = 20f
@@ -274,7 +274,6 @@ class MainActivity : Activity() {
         root.addView(header)
         root.addView(subHeader)
 
-        // Language Toggle Row
         val langRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -311,13 +310,13 @@ class MainActivity : Activity() {
         langRow.addView(enLangBtn)
         root.addView(langRow)
 
-        // 5 Big Kid-Friendly Tabs
         val tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, 8.dp())
         }
 
-        val tabColors = listOf("#F59E0B", "#14B8A6", "#EC4899", "#10B981", "#6366F1")
+        // Order: 0 = Me Veer, 1 = Family, 2 = Learn, 3 = Play (Colors+Draw), 4 = Story
+        val tabColors = listOf("#0284C7", "#14B8A6", "#F59E0B", "#EC4899", "#6366F1")
         tabButtons.clear()
 
         for (index in 0..4) {
@@ -372,9 +371,9 @@ class MainActivity : Activity() {
             }
         }
         val labels = if (isEnglish) {
-            listOf("🦁\nLearn", "👨‍👩‍👧\nFamily", "🎨\nColors", "✏️\nDraw", "📖\nStory")
+            listOf("👦\nVeer", "👨‍👩‍👧\nFamily", "🦁\nLearn", "🎨\nPlay", "📖\nStory")
         } else {
-            listOf("🦁\nशिका", "👨‍👩‍👧\nकुटुंब", "🎨\nरंग", "✏️\nचित्र", "📖\nगोष्ट")
+            listOf("👦\nमी वीर", "👨‍👩‍👧\nकुटुंब", "🦁\nशिका", "🎨\nखेळ", "📖\nगोष्ट")
         }
         for (i in tabButtons.indices) {
             tabButtons[i].text = labels[i]
@@ -394,62 +393,184 @@ class MainActivity : Activity() {
     }
 
     private fun initTts() {
-        tts = TextToSpeech(this, { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                isTtsReady = true
-                applyTtsLanguage()
-                speak("नमस्कार वीर प्रथमेश गोगरकर! आई सीमा आणि बाबा प्रथमेशचा लाडका वीर!")
-            } else {
-                tts = TextToSpeech(this) { fallbackStatus ->
-                    if (fallbackStatus == TextToSpeech.SUCCESS) {
-                        isTtsReady = true
-                        applyTtsLanguage()
-                        speak("नमस्कार वीर प्रथमेश गोगरकर! आई सीमा आणि बाबा प्रथमेशचा लाडका वीर!")
+        try {
+            tts = TextToSpeech(this, { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    isTtsReady = true
+                    applyTtsLanguage()
+                    speak("नमस्कार वीर प्रथमेश गोगरकर! आई सीमा आणि बाबा प्रथमेशचा लाडका वीर!")
+                } else {
+                    tts = TextToSpeech(this) { fallbackStatus ->
+                        if (fallbackStatus == TextToSpeech.SUCCESS) {
+                            isTtsReady = true
+                            applyTtsLanguage()
+                            speak("नमस्कार वीर प्रथमेश गोगरकर! आई सीमा आणि बाबा प्रथमेशचा लाडका वीर!")
+                        }
                     }
                 }
-            }
-        }, "com.google.android.tts")
+            }, "com.google.android.tts")
+        } catch (_: Exception) { }
     }
 
     private fun applyTtsLanguage() {
         if (!isTtsReady) return
-        if (isEnglish) {
-            val res = tts?.setLanguage(Locale("en", "IN"))
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts?.setLanguage(Locale.US)
+        try {
+            if (isEnglish) {
+                val res = tts?.setLanguage(Locale("en", "IN"))
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.setLanguage(Locale.US)
+                }
+            } else {
+                var res = tts?.setLanguage(Locale("mr", "IN"))
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    res = tts?.setLanguage(Locale("hi", "IN"))
+                }
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.setLanguage(Locale.getDefault())
+                }
             }
-        } else {
-            var res = tts?.setLanguage(Locale("mr", "IN"))
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                res = tts?.setLanguage(Locale("hi", "IN"))
-            }
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts?.setLanguage(Locale.getDefault())
-            }
-        }
-        tts?.setSpeechRate(0.90f)
-        tts?.setPitch(1.08f)
+            tts?.setSpeechRate(0.90f)
+            tts?.setPitch(1.08f)
+        } catch (_: Exception) { }
     }
 
     private fun speak(text: String) {
         if (!isTtsReady) return
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "veer_${System.currentTimeMillis()}")
+        try {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "veer_${System.currentTimeMillis()}")
+        } catch (_: Exception) { }
     }
 
     private fun switchTab(index: Int) {
         currentTab = index
-        tts?.stop()
+        try { tts?.stop() } catch (_: Exception) { }
         contentFrame.removeAllViews()
         when (index) {
-            0 -> contentFrame.addView(buildLearnView())
+            0 -> contentFrame.addView(buildAboutVeerView())
             1 -> contentFrame.addView(buildFamilyView())
-            2 -> contentFrame.addView(buildColorQuizView())
-            3 -> contentFrame.addView(buildDrawingView())
+            2 -> contentFrame.addView(buildLearnView())
+            3 -> contentFrame.addView(buildPlayView())
             4 -> contentFrame.addView(buildStoryView())
         }
     }
 
-    // ==================== DYNAMIC FAMILY MANAGER ====================
+    // ==================== TAB 0: ABOUT VEER (FIRST TAB) ====================
+
+    private fun getAboutVeerCards(): List<LearnCard> {
+        val customAddr = getSavedAddress()
+        val mrHome = if (customAddr.isNotEmpty()) {
+            "माझ्या घराचा पत्ता आहे, $customAddr"
+        } else {
+            "माझं घर भांडुप पश्चिम, मुंबई इथे आहे!"
+        }
+        val enHome = if (customAddr.isNotEmpty()) {
+            "My home address is, $customAddr"
+        } else {
+            "My home is in Bhandup West, Mumbai!"
+        }
+        val homeLabel = if (customAddr.isNotEmpty()) customAddr else "भांडुप पश्चिम\nBhandup West"
+
+        return listOf(
+            LearnCard(
+                "👦",
+                "वीर प्रथमेश गोगरकर",
+                "माझं पूर्ण नाव वीर प्रथमेश गोगरकर आहे!",
+                "My full name is Veer Prathamesh Gogarkar!",
+                "#DBEAFE",
+                "photo_veer"
+            ),
+            LearnCard(
+                "🎂",
+                "१३ डिसेंबर २०२३\n13 Dec 2023",
+                "माझा वाढदिवस १३ डिसेंबर २०२३ ला झाला! हॅपी बर्थडे वीर!",
+                "My birthday is on 13th December 2023! Happy birthday Veer!",
+                "#FCE7F3"
+            ),
+            LearnCard(
+                "❤️",
+                "आई सीमा\nबाबा प्रथमेश",
+                "माझ्या आईचं नाव सीमा आणि बाबांचं नाव प्रथमेश आहे!",
+                "My mommy's name is Seema and daddy's name is Prathamesh!",
+                "#FECACA",
+                "photo_seema"
+            ),
+            LearnCard(
+                "🏢",
+                homeLabel,
+                mrHome,
+                enHome,
+                "#FEF08A"
+            ),
+            LearnCard(
+                "🌴",
+                "भट्टीचा माळ,\nश्रीवर्धन, रायगड",
+                "माझं गाव भट्टीचा माळ, श्रीवर्धन, रायगड आहे! तिथे खूप मज्जा येते!",
+                "My native village is Bhatti Cha Mal, Shrivardhan, Raigad!",
+                "#A7F3D0"
+            ),
+            LearnCard(
+                "🎉",
+                "Happy Birthday\nVeer!",
+                "हॅपी बर्थडे टू यू! हॅपी बर्थडे डिअर वीर!",
+                "Happy birthday to you! Happy birthday dear Veer!",
+                "#DDD6FE"
+            )
+        )
+    }
+
+    private fun buildAboutVeerView(): View {
+        val cards = getAboutVeerCards()
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(2.dp(), 2.dp(), 2.dp(), 12.dp())
+        }
+
+        renderCardRows(list, cards)
+
+        val addVeerPhotoBtn = TextView(this).apply {
+            text = if (isEnglish) "📸 Add Veer's Photo (Or Long Press Card)" else "📸 वीरचा फोटो जोडा (गॅलरीतून)"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#7C3AED"))
+                cornerRadius = 24f
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(6.dp(), 10.dp(), 6.dp(), 4.dp()) }
+            setOnClickListener { launchPhotoPicker("photo_veer") }
+        }
+        list.addView(addVeerPhotoBtn)
+
+        val editAddrBtn = TextView(this).apply {
+            text = if (isEnglish) "✏️ Save Full Home Address (Private on Phone)" else "✏️ घरचा पूर्ण पत्ता सेव्ह करा (फक्त फोनवर)"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0F766E"))
+                cornerRadius = 24f
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(6.dp(), 6.dp(), 6.dp(), 8.dp()) }
+            setOnClickListener { showAddressDialog() }
+        }
+        list.addView(editAddrBtn)
+
+        scroll.addView(list)
+        return scroll
+    }
+
+    // ==================== TAB 1: DYNAMIC FAMILY MANAGER ====================
 
     private fun getFamilyList(): MutableList<FamilyMember> {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -793,69 +914,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    // ==================== LEARN TAB ====================
-
-    private fun getAboutVeerCards(): List<LearnCard> {
-        val customAddr = getSavedAddress()
-        val mrHome = if (customAddr.isNotEmpty()) {
-            "माझ्या घराचा पत्ता आहे, $customAddr"
-        } else {
-            "माझं घर भांडुप पश्चिम, मुंबई इथे आहे!"
-        }
-        val enHome = if (customAddr.isNotEmpty()) {
-            "My home address is, $customAddr"
-        } else {
-            "My home is in Bhandup West, Mumbai!"
-        }
-        val homeLabel = if (customAddr.isNotEmpty()) customAddr else "भांडुप पश्चिम\nBhandup West"
-
-        return listOf(
-            LearnCard(
-                "👦",
-                "वीर प्रथमेश गोगरकर",
-                "माझं पूर्ण नाव वीर प्रथमेश गोगरकर आहे!",
-                "My full name is Veer Prathamesh Gogarkar!",
-                "#DBEAFE",
-                "photo_veer"
-            ),
-            LearnCard(
-                "🎂",
-                "१३ डिसेंबर २०२३\n13 Dec 2023",
-                "माझा वाढदिवस १३ डिसेंबर २०२३ ला झाला! हॅपी बर्थडे वीर!",
-                "My birthday is on 13th December 2023! Happy birthday Veer!",
-                "#FCE7F3"
-            ),
-            LearnCard(
-                "❤️",
-                "आई सीमा\nबाबा प्रथमेश",
-                "माझ्या आईचं नाव सीमा आणि बाबांचं नाव प्रथमेश आहे!",
-                "My mommy's name is Seema and daddy's name is Prathamesh!",
-                "#FECACA",
-                "photo_seema"
-            ),
-            LearnCard(
-                "🏢",
-                homeLabel,
-                mrHome,
-                enHome,
-                "#FEF08A"
-            ),
-            LearnCard(
-                "🌴",
-                "भट्टीचा माळ,\nश्रीवर्धन, रायगड",
-                "माझं गाव भट्टीचा माळ, श्रीवर्धन, रायगड आहे! तिथे खूप मज्जा येते!",
-                "My native village is Bhatti Cha Mal, Shrivardhan, Raigad!",
-                "#A7F3D0"
-            ),
-            LearnCard(
-                "🎉",
-                "Happy Birthday\nVeer!",
-                "हॅपी बर्थडे टू यू! हॅपी बर्थडे डिअर वीर!",
-                "Happy birthday to you! Happy birthday dear Veer!",
-                "#DDD6FE"
-            )
-        )
-    }
+    // ==================== TAB 2: LEARN (ANIMALS, LETTERS, NUMBERS) ====================
 
     private fun buildLearnView(): View {
         val wrapper = LinearLayout(this).apply {
@@ -868,31 +927,30 @@ class MainActivity : Activity() {
         }
 
         val subTabs = listOf(
-            Pair(if (isEnglish) "🐾 Animals" else "🐾 प्राणी", 0),
-            Pair(if (isEnglish) "🔤 ABC" else "🔤 अ आ इ", 1),
-            Pair(if (isEnglish) "🔢 123" else "🔢 १ २ ३", 2),
-            Pair(if (isEnglish) "🪪 Veer" else "🪪 मी वीर", 3)
+            Pair(if (isEnglish) "🐾 Animals" else "🐾 प्राणी/फळे", 0),
+            Pair(if (isEnglish) "🔤 A B C" else "🔤 अ आ इ", 1),
+            Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2)
         )
 
         for ((label, subIdx) in subTabs) {
             val active = (currentLearnSubTab == subIdx)
             val chip = TextView(this).apply {
                 text = label
-                textSize = 12f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(if (active) Color.WHITE else Color.parseColor("#334155"))
-                setPadding(4.dp(), 8.dp(), 4.dp(), 8.dp())
+                setPadding(6.dp(), 8.dp(), 6.dp(), 8.dp())
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor(if (active) "#0284C7" else "#E2E8F0"))
                     cornerRadius = 20f
                 }
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(2.dp(), 0, 2.dp(), 0)
+                    setMargins(3.dp(), 0, 3.dp(), 0)
                 }
                 setOnClickListener {
                     currentLearnSubTab = subIdx
-                    switchTab(0)
+                    switchTab(2)
                 }
             }
             subRow.addView(chip)
@@ -902,7 +960,6 @@ class MainActivity : Activity() {
         val cards = when (currentLearnSubTab) {
             1 -> if (isEnglish) enLetters else mrLetters
             2 -> numberCards
-            3 -> getAboutVeerCards()
             else -> animalCards
         }
 
@@ -919,6 +976,14 @@ class MainActivity : Activity() {
             setPadding(2.dp(), 2.dp(), 2.dp(), 12.dp())
         }
 
+        renderCardRows(list, cards)
+
+        scroll.addView(list)
+        wrapper.addView(scroll)
+        return wrapper
+    }
+
+    private fun renderCardRows(list: LinearLayout, cards: List<LearnCard>) {
         var i = 0
         while (i < cards.size) {
             val row = LinearLayout(this).apply {
@@ -973,30 +1038,57 @@ class MainActivity : Activity() {
             list.addView(row)
             i += 2
         }
+    }
 
-        if (currentLearnSubTab == 3) {
-            val editAddrBtn = TextView(this).apply {
-                text = if (isEnglish) "✏️ Save Full Home Address (Private on Phone)" else "✏️ घरचा पूर्ण पत्ता सेव्ह करा (फक्त फोनवर)"
-                textSize = 14f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                setPadding(12.dp(), 12.dp(), 12.dp(), 12.dp())
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#0F766E"))
-                    cornerRadius = 24f
-                }
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(6.dp(), 10.dp(), 6.dp(), 8.dp()) }
-                setOnClickListener { showAddressDialog() }
-            }
-            list.addView(editAddrBtn)
+    // ==================== TAB 3: PLAY (COLORS + DRAWING) ====================
+
+    private fun buildPlayView(): View {
+        val wrapper = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
 
-        scroll.addView(list)
-        wrapper.addView(scroll)
+        val subRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(2.dp(), 0, 2.dp(), 6.dp())
+        }
+
+        val playTabs = listOf(
+            Pair(if (isEnglish) "🎨 Color Game" else "🎨 रंग खेळ", 0),
+            Pair(if (isEnglish) "✏️ Drawing Pad" else "✏️ चित्र काढा", 1)
+        )
+
+        for ((label, subIdx) in playTabs) {
+            val active = (currentPlaySubTab == subIdx)
+            val chip = TextView(this).apply {
+                text = label
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#334155"))
+                setPadding(6.dp(), 8.dp(), 6.dp(), 8.dp())
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(if (active) "#DB2777" else "#E2E8F0"))
+                    cornerRadius = 20f
+                }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(4.dp(), 0, 4.dp(), 0)
+                }
+                setOnClickListener {
+                    currentPlaySubTab = subIdx
+                    switchTab(3)
+                }
+            }
+            subRow.addView(chip)
+        }
+        wrapper.addView(subRow)
+
+        val body = if (currentPlaySubTab == 0) buildColorQuizView() else buildDrawingView()
+        body.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            0,
+            1f
+        )
+        wrapper.addView(body)
         return wrapper
     }
 
@@ -1138,30 +1230,28 @@ class MainActivity : Activity() {
             .show()
     }
 
-    // ==================== COLOR QUIZ, DRAWING & STORIES ====================
-
     private fun buildColorQuizView(): View {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(8.dp(), 10.dp(), 8.dp(), 10.dp())
+            setPadding(8.dp(), 6.dp(), 8.dp(), 8.dp())
         }
 
         quizPromptText = TextView(this).apply {
-            textSize = 21f
+            textSize = 20f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#1E293B"))
             gravity = Gravity.CENTER
-            setPadding(10.dp(), 8.dp(), 10.dp(), 6.dp())
+            setPadding(10.dp(), 4.dp(), 10.dp(), 4.dp())
         }
 
         quizFeedbackText = TextView(this).apply {
             text = if (isEnglish) "Tap the right color!" else "रंगावर टच कर बाळ!"
-            textSize = 17f
+            textSize = 16f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#059669"))
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 12.dp())
+            setPadding(0, 0, 0, 8.dp())
         }
 
         layout.addView(quizPromptText)
@@ -1179,7 +1269,7 @@ class MainActivity : Activity() {
                     val item = quizColors[idx]
                     val circleBtn = TextView(this).apply {
                         text = if (isEnglish) item.enName else "${item.mrName}\n${item.enName}"
-                        textSize = 18f
+                        textSize = 17f
                         setTypeface(null, Typeface.BOLD)
                         setTextColor(if (item.enName == "Yellow") Color.BLACK else Color.WHITE)
                         gravity = Gravity.CENTER
@@ -1188,8 +1278,8 @@ class MainActivity : Activity() {
                             setColor(Color.parseColor(item.hex))
                             setStroke(6, Color.WHITE)
                         }
-                        layoutParams = LinearLayout.LayoutParams(128.dp(), 128.dp()).apply {
-                            setMargins(10.dp(), 8.dp(), 10.dp(), 8.dp())
+                        layoutParams = LinearLayout.LayoutParams(118.dp(), 118.dp()).apply {
+                            setMargins(10.dp(), 6.dp(), 10.dp(), 6.dp())
                         }
                         setOnClickListener { onQuizColorTapped(idx) }
                     }
@@ -1305,6 +1395,8 @@ class MainActivity : Activity() {
         speak(if (isEnglish) "Veer, draw a pretty picture!" else "वीर, आता बोटाने सुंदर चित्र काढ!")
         return container
     }
+
+    // ==================== TAB 4: STORIES ====================
 
     private fun buildStoryView(): View {
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
