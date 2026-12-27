@@ -1963,6 +1963,7 @@ class MainActivity : Activity() {
             }
         }
         val defaultDrawableName = when (photoKey) {
+            "photo_seema" -> "aai_seema"
             "photo_prathamesh" -> "baba_prathamesh"
             "photo_harsha" -> "attya_harsha"
             "photo_sweety" -> "mavshi_sweety"
@@ -3189,6 +3190,12 @@ class MainActivity : Activity() {
         scroll.addView(list)
         wrapper.addView(scroll)
         return wrapper
+    }
+
+    override fun onStop() {
+        stopAllAudio()
+        tts?.stop()
+        super.onStop()
     }
 
     override fun onDestroy() {
