@@ -1953,7 +1953,9 @@ class MainActivity : Activity() {
                                     toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP2, 220)
                                 } catch (_: Exception) { }
                             }
-                            if (!playAnimalSound(card.emoji)) speak(if (isEnglish) card.enSpeech else card.mrSpeech)
+                            // खरे आवाज फक्त प्राणी आणि पक्षी टॅबमध्ये
+                            val animalTab = currentTab == 2 && (currentLearnSubTab == 0 || currentLearnSubTab == 5)
+                            if (!(animalTab && playAnimalSound(card.emoji))) speak(if (isEnglish) card.enSpeech else card.mrSpeech)
                         }
                         if (card.photoKey != null) {
                             setOnLongClickListener {
