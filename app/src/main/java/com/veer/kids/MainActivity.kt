@@ -1798,6 +1798,51 @@ class MainActivity : Activity() {
 
     private val otherEmojis = setOf("🦋", "🚗", "🚂", "🌸", "🌙")
 
+    // res/drawable-nodpi मध्ये pic_*.jpg असेल तर खरा फोटो दाखवतो
+    private fun addRealPhoto(container: LinearLayout, emoji: String): Boolean {
+        val name = when (emoji) {
+            "🦁" -> "pic_lion"
+            "🐘" -> "pic_elephant"
+            "🐶" -> "pic_dog"
+            "🐱" -> "pic_cat"
+            "🐄" -> "pic_cow"
+            "🦜" -> "pic_parrot"
+            "🦚" -> "pic_peacock"
+            "🐓" -> "pic_rooster"
+            "🐦" -> "pic_sparrow"
+            "🦆" -> "pic_duck"
+            "🦉" -> "pic_owl"
+            "🍎" -> "pic_apple"
+            "🍌" -> "pic_banana"
+            "🥭" -> "pic_mango"
+            "🍇" -> "pic_grapes"
+            "🍊" -> "pic_orange"
+            "🍉" -> "pic_watermelon"
+            "🍍" -> "pic_pineapple"
+            "🍓" -> "pic_strawberry"
+            "🥥" -> "pic_coconut"
+            "🍒" -> "pic_cherry"
+            else -> return false
+        }
+        val resId = getDrawableResId(name)
+        if (resId == 0) return false
+        // मोठे फोटो लहान करून वाचतो, म्हणजे अ‍ॅप बंद पडणार नाही
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(resources, resId, opts)
+        var sample = 1
+        while (Math.max(opts.outWidth, opts.outHeight) / sample > 600) sample *= 2
+        val bmp = BitmapFactory.decodeResource(resources, resId,
+            BitmapFactory.Options().apply { inSampleSize = sample }) ?: return false
+        container.addView(ImageView(this).apply {
+            setImageBitmap(bmp)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            background = GradientDrawable().apply { cornerRadius = 24f }
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 110.dp())
+        })
+        return true
+    }
+
     private fun buildLearnView(): View {
         val wrapper = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1918,7 +1963,7 @@ class MainActivity : Activity() {
                         }
                     }
 
-                    addAvatarOrEmoji(box, card.photoKey, card.emoji)
+                    if (!addRealPhoto(box, card.emoji)) addAvatarOrEmoji(box, card.photoKey, card.emoji)
 
                     val nameView = TextView(this).apply {
                         text = card.title
