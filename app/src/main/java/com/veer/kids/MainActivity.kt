@@ -1953,8 +1953,13 @@ class MainActivity : Activity() {
                 return
             }
         }
-        if (photoKey == "photo_prathamesh") {
-            val defaultRes = getDrawableResId("baba_prathamesh")
+        val defaultDrawableName = when (photoKey) {
+            "photo_prathamesh" -> "baba_prathamesh"
+            "photo_harsha" -> "attya_harsha"
+            else -> null
+        }
+        if (defaultDrawableName != null) {
+            val defaultRes = getDrawableResId(defaultDrawableName)
             if (defaultRes != 0) {
                 val imgView = ImageView(this).apply {
                     setImageResource(defaultRes)
