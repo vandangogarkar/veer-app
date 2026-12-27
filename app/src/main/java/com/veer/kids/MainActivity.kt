@@ -681,6 +681,14 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun getDrawableResId(resName: String): Int {
+        return try {
+            resources.getIdentifier(resName, "drawable", packageName)
+        } catch (_: Exception) {
+            0
+        }
+    }
+
     private fun getRawResId(rawResName: String?): Int {
         if (rawResName.isNullOrBlank()) return 0
         return try {
@@ -971,6 +979,49 @@ class MainActivity : Activity() {
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(2.dp(), 2.dp(), 2.dp(), 12.dp())
+        }
+
+        val bannerResId = getDrawableResId("veer_aai_baba")
+        if (bannerResId != 0) {
+            val bannerCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#FFFDF7"))
+                    cornerRadius = 32f
+                    setStroke(6, Color.WHITE)
+                }
+                clipToOutline = true
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(5.dp(), 2.dp(), 5.dp(), 8.dp()) }
+                setOnClickListener {
+                    speak(
+                        if (isEnglish) {
+                            "Hello! I am Veer Prathamesh Gogarkar with my loving Mommy Seema and Daddy Prathamesh!"
+                        } else {
+                            "नमस्कार! मी वीर प्रथमेश गोगरकर! ही माझी लाडकी आई सीमा आणि बाबा प्रथमेश!"
+                        }
+                    )
+                }
+            }
+            bannerCard.addView(ImageView(this).apply {
+                setImageResource(bannerResId)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    200.dp()
+                )
+            })
+            bannerCard.addView(TextView(this).apply {
+                text = if (isEnglish) "Veer, Mommy Seema ❤️ Daddy Prathamesh" else "वीर, आई सीमा ❤️ बाबा प्रथमेश"
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#1E3A8A"))
+                gravity = Gravity.CENTER
+                setPadding(8.dp(), 6.dp(), 8.dp(), 7.dp())
+            })
+            list.addView(bannerCard)
         }
 
         renderCardRows(list, cards)
