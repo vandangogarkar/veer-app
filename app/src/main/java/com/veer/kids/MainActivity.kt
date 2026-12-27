@@ -1794,6 +1794,8 @@ class MainActivity : Activity() {
         LearnCard("🍒", "चेरी • Cherry", "हे फळ आहे, चेरी!", "This is a fruit, Cherry!", "#FCE7F3")
     ) }
 
+    private val birdEmojis = setOf("🦜", "🦚", "🐓", "🐦", "🦆", "🦉")
+
     private val otherEmojis = setOf("🦋", "🚗", "🚂", "🌸", "🌙")
 
     private fun buildLearnView(): View {
@@ -1808,13 +1810,23 @@ class MainActivity : Activity() {
 
         val subTabs = listOf(
             Pair(if (isEnglish) "🐾 Animals" else "🐾 प्राणी", 0),
-            Pair(if (isEnglish) "🚗 Things" else "🚗 वस्तू", 3),
+            Pair(if (isEnglish) "🐦 Birds" else "🐦 पक्षी", 5),
             Pair(if (isEnglish) "🍎 Fruits" else "🍎 फळे", 4),
+            Pair(if (isEnglish) "🚗 Things" else "🚗 वस्तू", 3),
             Pair(if (isEnglish) "🔤 A B C" else "🔤 अ आ इ", 1),
             Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2)
         )
 
-        for ((label, subIdx) in subTabs) {
+        // तीन-तीन टॅबच्या दोन ओळी
+        subRow.orientation = LinearLayout.VERTICAL
+        val tabRows = List(2) { LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 2.dp(), 0, 2.dp())
+        } }
+        tabRows.forEach { subRow.addView(it) }
+
+        for ((position, tab) in subTabs.withIndex()) {
+            val (label, subIdx) = tab
             val active = (currentLearnSubTab == subIdx)
             val chip = TextView(this).apply {
                 text = label
@@ -1835,7 +1847,7 @@ class MainActivity : Activity() {
                     switchTab(2)
                 }
             }
-            subRow.addView(chip)
+            tabRows[position / 3].addView(chip)
         }
         wrapper.addView(subRow)
 
@@ -1844,7 +1856,8 @@ class MainActivity : Activity() {
             2 -> numberCards
             3 -> animalCards.filter { it.emoji in otherEmojis }
             4 -> fruitCards
-            else -> animalCards.filterNot { it.emoji in otherEmojis || it.emoji == "🍎" || it.emoji == "🍌" }
+            5 -> animalCards.filter { it.emoji in birdEmojis }
+            else -> animalCards.filterNot { it.emoji in otherEmojis || it.emoji in birdEmojis || it.emoji == "🍎" || it.emoji == "🍌" }
         }
 
         val scroll = ScrollView(this).apply {
