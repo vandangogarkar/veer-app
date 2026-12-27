@@ -288,7 +288,17 @@ class MainActivity : Activity() {
         LearnCard("7️⃣", "७ • Seven", "७, सात!", "Seven! 7!", "#FBCFE8"),
         LearnCard("8️⃣", "८ • Eight", "८, आठ!", "Eight! 8!", "#FDE68A"),
         LearnCard("9️⃣", "९ • Nine", "९, नऊ!", "Nine! 9!", "#A7F3D0"),
-        LearnCard("🔟", "१० • Ten", "१०, दहा! शाब्बास वीर!", "Ten! 10! Great job Veer!", "#E0E7FF")
+        LearnCard("🔟", "१० • Ten", "१०, दहा! शाब्बास वीर!", "Ten! 10! Great job Veer!", "#E0E7FF"),
+        LearnCard("11", "११ • Eleven", "११, अकरा!", "Eleven! 11!", "#FECACA"),
+        LearnCard("12", "१२ • Twelve", "१२, बारा!", "Twelve! 12!", "#FED7AA"),
+        LearnCard("13", "१३ • Thirteen", "१३, तेरा!", "Thirteen! 13!", "#FEF08A"),
+        LearnCard("14", "१४ • Fourteen", "१४, चौदा!", "Fourteen! 14!", "#BBF7D0"),
+        LearnCard("15", "१५ • Fifteen", "१५, पंधरा!", "Fifteen! 15!", "#BAE6FD"),
+        LearnCard("16", "१६ • Sixteen", "१६, सोळा!", "Sixteen! 16!", "#DDD6FE"),
+        LearnCard("17", "१७ • Seventeen", "१७, सतरा!", "Seventeen! 17!", "#FBCFE8"),
+        LearnCard("18", "१८ • Eighteen", "१८, अठरा!", "Eighteen! 18!", "#FDE68A"),
+        LearnCard("19", "१९ • Nineteen", "१९, एकोणीस!", "Nineteen! 19!", "#A7F3D0"),
+        LearnCard("20", "२० • Twenty", "२०, वीस! खूप छान वीर!", "Twenty! 20! Superstar Veer!", "#E0E7FF")
     )
 
     private val quizColors = listOf(
