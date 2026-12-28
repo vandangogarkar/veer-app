@@ -1912,12 +1912,13 @@ class MainActivity : Activity() {
             Pair(if (isEnglish) "🍎 Fruits" else "🍎 फळे", 4),
             Pair(if (isEnglish) "🚗 Things" else "🚗 वस्तू", 3),
             Pair(if (isEnglish) "🔤 A B C" else "🔤 अ आ इ", 1),
-            Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2)
+            Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2),
+            Pair(if (isEnglish) "🌟 VEER spelling" else "🌟 वीर नाव शिकू", 6)
         )
 
         // तीन-तीन टॅबच्या दोन ओळी
         subRow.orientation = LinearLayout.VERTICAL
-        val tabRows = List(2) { LinearLayout(this).apply {
+        val tabRows = List(3) { LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 2.dp(), 0, 2.dp())
         } }
@@ -1971,11 +1972,101 @@ class MainActivity : Activity() {
             setPadding(2.dp(), 2.dp(), 2.dp(), 12.dp())
         }
 
-        renderCardRows(list, cards)
+        if (currentLearnSubTab == 6) renderNameSpelling(list) else renderCardRows(list, cards)
 
         scroll.addView(list)
         wrapper.addView(scroll)
         return wrapper
+    }
+
+    // वीरच्या नावाचं spelling: अक्षर ऐकणे आणि क्रमाने टच करणे
+    private fun renderNameSpelling(list: LinearLayout) {
+        val letters = if (isEnglish) listOf("V", "E", "E", "R") else listOf("वी", "र")
+        val name = if (isEnglish) "Veer" else "वीर"
+        val colors = listOf("#FCA5A5", "#FCD34D", "#86EFAC", "#93C5FD")
+
+        fun tile(letter: String, color: String) = TextView(this).apply {
+            text = letter
+            textSize = 46f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#1E293B"))
+            background = GradientDrawable().apply { setColor(Color.parseColor(color)); cornerRadius = 32f }
+            layoutParams = LinearLayout.LayoutParams(0, 100.dp(), 1f).apply { setMargins(4.dp(), 8.dp(), 4.dp(), 8.dp()) }
+        }
+        fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun button(label: String, action: () -> Unit) = TextView(this).apply {
+            text = label
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(12.dp(), 14.dp(), 12.dp(), 14.dp())
+            background = GradientDrawable().apply { setColor(Color.parseColor("#7C3AED")); cornerRadius = 40f }
+            setOnClickListener { action() }
+        }
+
+        val top = row()
+        val tiles = letters.mapIndexed { i, l -> tile(l, colors[i]).also { t ->
+            t.setOnClickListener { speak(l) }
+            top.addView(t)
+        } }
+        list.addView(top)
+
+        var running = false
+        list.addView(button(if (isEnglish) "🔊 Spell my name" else "🔊 माझं नाव ऐका") {
+            if (running) return@button
+            running = true
+            tiles.forEachIndexed { i, t ->
+                t.postDelayed({
+                    if (t.isAttachedToWindow) {
+                        speak(letters[i])
+                        t.animate().scaleX(1.2f).scaleY(1.2f).setDuration(250)
+                            .withEndAction { t.animate().scaleX(1f).scaleY(1f).setDuration(250).start() }.start()
+                    }
+                }, i * 1200L)
+            }
+            list.postDelayed({
+                running = false
+                if (list.isAttachedToWindow) speak(name)
+            }, letters.size * 1200L)
+        })
+
+        // खेळ: खालची अक्षरं क्रमाने टच करा
+        val answer = TextView(this).apply {
+            textSize = 36f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#0F172A"))
+            setPadding(0, 16.dp(), 0, 4.dp())
+        }
+        val bottom = row()
+        var next = 0
+        fun newRound() {
+            next = 0
+            answer.text = letters.joinToString("  ") { "_" }
+            bottom.removeAllViews()
+            letters.indices.shuffled().forEach { i ->
+                val t = tile(letters[i], colors[i])
+                t.setOnClickListener {
+                    if (next < letters.size && letters[i] == letters[next]) {
+                        speak(letters[i])
+                        t.visibility = View.INVISIBLE
+                        next++
+                        answer.text = letters.indices.joinToString("  ") { if (it < next) letters[it] else "_" }
+                        if (next == letters.size) t.postDelayed({
+                            if (answer.isAttachedToWindow) speak(if (isEnglish) "Well done! Veer!" else "शाब्बास! वीर!")
+                        }, 900L)
+                    } else {
+                        speak(if (isEnglish) "Try again" else "पुन्हा प्रयत्न कर")
+                    }
+                }
+                bottom.addView(t)
+            }
+        }
+        list.addView(answer)
+        list.addView(bottom)
+        list.addView(button(if (isEnglish) "🔁 Play again" else "🔁 पुन्हा खेळू") { newRound() })
+        newRound()
     }
 
     private fun renderCardRows(list: LinearLayout, cards: List<LearnCard>) {
