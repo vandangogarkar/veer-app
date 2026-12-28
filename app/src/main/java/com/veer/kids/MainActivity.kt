@@ -1484,13 +1484,17 @@ class MainActivity : Activity() {
     }
 
     // बोलताना वापरायची नावं
-    private fun spokenName(m: FamilyMember): String = when (m.id) {
-        "m_seema" -> if (isEnglish) "Mummy" else "मम्मी"
-        "m_prathamesh" -> if (isEnglish) "Pappa" else "पप्पा"
-        "m_harsha" -> if (isEnglish) "Harsha Attya" else "हर्षा आत्या"
-        "m_jui" -> if (isEnglish) "Jui Attya" else "जुई आत्या"
-        "m_sweety" -> if (isEnglish) "Sweety Mavshi" else "स्वीटी मावशी"
-        else -> m.name.substringBefore(" (")
+    private fun spokenName(m: FamilyMember): String {
+        fun isPerson(key: String, mr: String, en: String) =
+            m.photoKey == key || m.name.contains(mr) || m.name.contains(en, ignoreCase = true)
+        return when {
+            isPerson("photo_sweety", "स्वीटी", "sweety") -> if (isEnglish) "Sweety Mavshi" else "स्वीटी मावशी"
+            isPerson("photo_harsha", "हर्षा", "harsha") -> if (isEnglish) "Harsha Attya" else "हर्षा आत्या"
+            isPerson("photo_jui", "जुई", "jui") -> if (isEnglish) "Jui Attya" else "जुई आत्या"
+            m.id == "m_seema" -> if (isEnglish) "Mummy" else "मम्मी"
+            m.id == "m_prathamesh" -> if (isEnglish) "Pappa" else "पप्पा"
+            else -> m.name.substringBefore(" (")
+        }
     }
 
     private fun saveFamilyList(list: List<FamilyMember>) {
@@ -1587,7 +1591,7 @@ class MainActivity : Activity() {
                                 val speech = if (isEnglish) {
                                     "This is ${spokenName(member)}!"
                                 } else {
-                                    "ही आहे वीरची लाडकी ${spokenName(member)}!".takeIf { member.id in listOf("m_seema", "m_harsha", "m_jui", "m_sweety") } ?: "हे आहेत वीरचे लाडके ${spokenName(member)}!"
+                                    "ही आहे वीरची लाडकी ${spokenName(member)}!".takeIf { spokenName(member).let { n -> listOf("मम्मी", "आत्या", "मावशी").any { it in n } } } ?: "हे आहेत वीरचे लाडके ${spokenName(member)}!"
                                 }
                                 speak(speech)
                             }
