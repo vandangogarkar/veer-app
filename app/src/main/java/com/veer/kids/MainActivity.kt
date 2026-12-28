@@ -1489,6 +1489,7 @@ class MainActivity : Activity() {
         "m_prathamesh" -> if (isEnglish) "Pappa" else "पप्पा"
         "m_harsha" -> if (isEnglish) "Harsha Attya" else "हर्षा आत्या"
         "m_jui" -> if (isEnglish) "Jui Attya" else "जुई आत्या"
+        "m_sweety" -> if (isEnglish) "Sweety Mavshi" else "स्वीटी मावशी"
         else -> m.name.substringBefore(" (")
     }
 
@@ -1586,7 +1587,7 @@ class MainActivity : Activity() {
                                 val speech = if (isEnglish) {
                                     "This is ${spokenName(member)}!"
                                 } else {
-                                    "ही आहे वीरची लाडकी ${spokenName(member)}!".takeIf { member.id in listOf("m_seema", "m_harsha", "m_jui") } ?: "हे आहेत वीरचे लाडके ${spokenName(member)}!"
+                                    "ही आहे वीरची लाडकी ${spokenName(member)}!".takeIf { member.id in listOf("m_seema", "m_harsha", "m_jui", "m_sweety") } ?: "हे आहेत वीरचे लाडके ${spokenName(member)}!"
                                 }
                                 speak(speech)
                             }

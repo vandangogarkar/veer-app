@@ -4,6 +4,9 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        getByName("debug") { storeFile = file("debug.keystore") }
+    }
     namespace = "com.veer.kids"
     compileSdk = 35
 
