@@ -313,7 +313,13 @@ class MainActivity : Activity() {
         ColorItem("पिवळा", "Yellow", "#FACC15"),
         ColorItem("हिरवा", "Green", "#22C55E"),
         ColorItem("केशरी", "Orange", "#F97316"),
-        ColorItem("जांभळा", "Purple", "#A855F7")
+        ColorItem("जांभळा", "Purple", "#A855F7"),
+        ColorItem("गुलाबी", "Pink", "#EC4899"),
+        ColorItem("पांढरा", "White", "#FFFFFF"),
+        ColorItem("काळा", "Black", "#111827"),
+        ColorItem("तपकिरी", "Brown", "#92400E"),
+        ColorItem("आकाशी", "Sky Blue", "#38BDF8"),
+        ColorItem("राखाडी", "Grey", "#6B7280")
     )
 
     private val stories = listOf(
@@ -1541,6 +1547,16 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun whereGone(m: FamilyMember): String {
+        val male = listOf("पप्पा", "आजोबा", "काका", "मामा").any { it in spokenName(m) } ||
+            listOf("Grandpa", "Uncle").any { it in m.relation }
+        return when {
+            male -> "कुठे गेले"
+            "Brother" in m.relation || "भाऊ" in m.relation -> "कुठे गेला"
+            else -> "कुठे गेली"
+        }
+    }
+
     private fun saveFamilyList(list: List<FamilyMember>) {
         val arr = JSONArray()
         for (m in list) {
@@ -2536,23 +2552,23 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            for (col in 0..1) {
+            for (col in 0..2) {
                 val idx = i + col
                 if (idx < quizColors.size) {
                     val item = quizColors[idx]
                     val circleBtn = TextView(this).apply {
                         text = if (isEnglish) item.enName else "${item.mrName}\n${item.enName}"
-                        textSize = 17f
+                        textSize = 14f
                         setTypeface(null, Typeface.BOLD)
-                        setTextColor(if (item.enName == "Yellow") Color.BLACK else Color.WHITE)
+                        setTextColor(if (item.enName == "Yellow" || item.enName == "White") Color.BLACK else Color.WHITE)
                         gravity = Gravity.CENTER
                         background = GradientDrawable().apply {
                             shape = GradientDrawable.OVAL
                             setColor(Color.parseColor(item.hex))
-                            setStroke(6, Color.WHITE)
+                            setStroke(6, Color.parseColor("#CBD5E1"))
                         }
-                        layoutParams = LinearLayout.LayoutParams(118.dp(), 118.dp()).apply {
-                            setMargins(10.dp(), 6.dp(), 10.dp(), 6.dp())
+                        layoutParams = LinearLayout.LayoutParams(100.dp(), 100.dp()).apply {
+                            setMargins(5.dp(), 5.dp(), 5.dp(), 5.dp())
                         }
                         setOnClickListener { onQuizColorTapped(idx) }
                     }
@@ -2560,7 +2576,7 @@ class MainActivity : Activity() {
                 }
             }
             layout.addView(row)
-            i += 2
+            i += 3
         }
 
         pickNewQuizColor()
@@ -2767,7 +2783,7 @@ class MainActivity : Activity() {
         root.addView(gridHolder)
 
         fun ask(m: FamilyMember) {
-            speak(if (isEnglish) "Veer, where is ${spokenName(m)}?" else "वीर, ${spokenName(m)} कुठे आहे? टच कर बरं!")
+            speak(if (isEnglish) "Veer, where did ${spokenName(m)} go?" else "वीर, ${whereGone(m)} ${spokenName(m)}? शोध बरं!")
         }
 
         fun renderRound(excludeId: String?) {
@@ -2776,7 +2792,7 @@ class MainActivity : Activity() {
             val options = (listOf(target) + family.filter { it.id != target.id }.shuffled().take(3)).shuffled()
 
             promptHolder.removeAllViews()
-            val promptStr = if (isEnglish) "Veer, where is ${spokenName(target)}?" else "वीर, ${spokenName(target)} कुठे आहे?"
+            val promptStr = if (isEnglish) "Veer, where did ${spokenName(target)} go?" else "वीर, ${whereGone(target)} ${spokenName(target)}?"
             val (box, _, fText) = makeQuizHeader(
                 promptStr,
                 if (isEnglish) "Find the photo!" else "ओळख पाहू कोण आहे?"
