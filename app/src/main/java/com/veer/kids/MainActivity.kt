@@ -1095,7 +1095,7 @@ class MainActivity : Activity() {
                     Toast.LENGTH_SHORT
                 ).show()
             }
-            switchTab(4)
+            switchTab(if (key == "whose_veer") 2 else 4)
             return
         }
 
@@ -2133,7 +2133,18 @@ class MainActivity : Activity() {
             setTextColor(Color.parseColor("#1E293B"))
             setPadding(8.dp(), 10.dp(), 8.dp(), 10.dp())
         }
-        list.addView(label(if (isEnglish) "Whose boy is Veer?" else "वीर कोणाचा?", 26f))
+        // रेकॉर्ड केलेला आईचा आवाज असेल तर तो, नाहीतर गोड आवाजात प्रश्न
+        fun askSweetly() {
+            if (recordingVoiceKey != null || playSavedVoice("whose_veer") || !isTtsReady) return
+            tts?.setPitch(1.4f)
+            tts?.setSpeechRate(0.75f)
+            tts?.speak(if (isEnglish) "Veeeer, whose sweet boy are you?" else "वीर बाळा, तू कोणाचा रे? मम्मीचा, की पप्पांचा?",
+                TextToSpeech.QUEUE_FLUSH, null, "whose_veer")
+        }
+        list.addView(label(if (isEnglish) "🔊 Whose boy is Veer?" else "🔊 वीर कोणाचा?", 26f).apply {
+            setOnClickListener { askSweetly() }
+            postDelayed({ if (isAttachedToWindow) askSweetly() }, 500L)
+        })
         val result = label("", 30f)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun choose(view: View, line: String) {
@@ -2167,6 +2178,13 @@ class MainActivity : Activity() {
             setOnClickListener { choose(it, if (isEnglish) "Veer belongs to both Mummy and Pappa!" else "वीर मम्मी आणि पप्पा दोघांचा!") }
         })
         list.addView(result)
+        val recording = recordingVoiceKey == "whose_veer"
+        list.addView(label(if (recording) "⏹️ रेकॉर्डिंग थांबवा" else "🎙️ आईच्या आवाजात प्रश्न रेकॉर्ड करा", 16f).apply {
+            setOnClickListener {
+                toggleVoiceRecording("whose_veer")
+                if (recordingVoiceKey == "whose_veer") text = "⏹️ रेकॉर्डिंग थांबवा"
+            }
+        })
     }
 
     private fun renderCardRows(list: LinearLayout, cards: List<LearnCard>) {
