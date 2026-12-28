@@ -1917,7 +1917,8 @@ class MainActivity : Activity() {
             Pair(if (isEnglish) "🚗 Things" else "🚗 वस्तू", 3),
             Pair(if (isEnglish) "🔤 A B C" else "🔤 अ आ इ", 1),
             Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2),
-            Pair(if (isEnglish) "🌟 VEER spelling" else "🌟 वीर नाव शिकू", 6)
+            Pair(if (isEnglish) "🌟 VEER spelling" else "🌟 वीर नाव शिकू", 6),
+            Pair(if (isEnglish) "❤️ Whose Veer?" else "❤️ वीर कोणाचा?", 7)
         )
 
         // तीन-तीन टॅबच्या दोन ओळी
@@ -1976,7 +1977,11 @@ class MainActivity : Activity() {
             setPadding(2.dp(), 2.dp(), 2.dp(), 12.dp())
         }
 
-        if (currentLearnSubTab == 6) renderNameSpelling(list) else renderCardRows(list, cards)
+        when (currentLearnSubTab) {
+            6 -> renderNameSpelling(list)
+            7 -> renderWhoseVeer(list)
+            else -> renderCardRows(list, cards)
+        }
 
         scroll.addView(list)
         wrapper.addView(scroll)
@@ -2071,6 +2076,52 @@ class MainActivity : Activity() {
         list.addView(bottom)
         list.addView(button(if (isEnglish) "🔁 Play again" else "🔁 पुन्हा खेळू") { newRound() })
         newRound()
+    }
+
+    // वीर कोणाचा? कोणतंही उत्तर निवडलं तरी शाबासकी
+    private fun renderWhoseVeer(list: LinearLayout) {
+        fun label(t: String, size: Float) = TextView(this).apply {
+            text = t
+            textSize = size
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#1E293B"))
+            setPadding(8.dp(), 10.dp(), 8.dp(), 10.dp())
+        }
+        list.addView(label(if (isEnglish) "Whose boy is Veer?" else "वीर कोणाचा?", 26f))
+        val result = label("", 30f)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun choose(view: View, line: String) {
+            result.text = "❤️ $line ❤️"
+            speak(line)
+            view.animate().scaleX(1.12f).scaleY(1.12f).setDuration(200)
+                .withEndAction { view.animate().scaleX(1f).scaleY(1f).setDuration(200).start() }.start()
+        }
+        fun choice(photo: String, title: String, color: String, line: String) {
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(8.dp(), 12.dp(), 8.dp(), 8.dp())
+                background = GradientDrawable().apply { setColor(Color.parseColor(color)); cornerRadius = 32f }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(5.dp(), 5.dp(), 5.dp(), 5.dp()) }
+            }
+            box.addView(ImageView(this).apply {
+                setImageResource(getDrawableResId(photo))
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150.dp())
+            })
+            box.addView(label(title, 22f))
+            box.setOnClickListener { choose(it, line) }
+            row.addView(box)
+        }
+        choice("aai_seema", if (isEnglish) "Mummy" else "मम्मी", "#FBCFE8", if (isEnglish) "Veer is Mummy's boy!" else "वीर मम्मीचा!")
+        choice("baba_prathamesh", if (isEnglish) "Pappa" else "पप्पा", "#BFDBFE", if (isEnglish) "Veer is Pappa's boy!" else "वीर पप्पांचा!")
+        list.addView(row)
+        list.addView(label(if (isEnglish) "🤗 Both!" else "🤗 दोघांचा!", 24f).apply {
+            background = GradientDrawable().apply { setColor(Color.parseColor("#FDE68A")); cornerRadius = 40f }
+            setOnClickListener { choose(it, if (isEnglish) "Veer belongs to both Mummy and Pappa!" else "वीर मम्मी आणि पप्पा दोघांचा!") }
+        })
+        list.addView(result)
     }
 
     private fun renderCardRows(list: LinearLayout, cards: List<LearnCard>) {
