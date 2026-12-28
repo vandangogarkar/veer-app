@@ -1506,9 +1506,9 @@ class MainActivity : Activity() {
     private fun addChildLockButton() {
         val button = TextView(this).apply {
             text = "🔓"
-            textSize = 22f
-            setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
-            background = GradientDrawable().apply { setColor(Color.parseColor("#E6FFFFFF")); cornerRadius = 40f }
+            textSize = 16f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = 40f; setStroke(3, Color.parseColor("#DDD6FE")) }
         }
         button.setOnClickListener {
             if (isLocked()) askParentToUnlock()
@@ -1522,10 +1522,9 @@ class MainActivity : Activity() {
             }
         }
         button.post(refresh)
-        addContentView(button, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.END
-        ).apply { setMargins(0, 36.dp(), 8.dp(), 0) })
+        // स्कोअरच्या शेजारी, वरच्या पट्टीतच
+        val bar = starBadgeBtn.parent as LinearLayout
+        bar.addView(button, LinearLayout.LayoutParams(36.dp(), 36.dp()).apply { setMargins(6.dp(), 0, 0, 0) })
     }
 
     private fun askParentToUnlock() {
