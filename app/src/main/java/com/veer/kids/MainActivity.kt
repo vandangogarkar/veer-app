@@ -634,6 +634,7 @@ class MainActivity : Activity() {
         setContentView(rootOverlay)
         initTts()
         switchTab(0)
+        addChildLockButton()
     }
 
     private fun animatePop(view: View) {
@@ -1495,6 +1496,50 @@ class MainActivity : Activity() {
             m.id == "m_prathamesh" -> if (isEnglish) "Pappa" else "पप्पा"
             else -> m.name.substringBefore(" (")
         }
+    }
+
+    // 🔒 वीर चुकून अ‍ॅपबाहेर जाऊ नये (Android screen pinning)
+    private fun isLocked(): Boolean =
+        (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).lockTaskModeState !=
+            android.app.ActivityManager.LOCK_TASK_MODE_NONE
+
+    private fun addChildLockButton() {
+        val button = TextView(this).apply {
+            text = "🔓"
+            textSize = 22f
+            setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
+            background = GradientDrawable().apply { setColor(Color.parseColor("#E6FFFFFF")); cornerRadius = 40f }
+        }
+        button.setOnClickListener {
+            if (isLocked()) askParentToUnlock()
+            else try { startLockTask() } catch (_: Exception) { }
+        }
+        // पिन सुरू/बंद झाल्यावर चिन्ह बदलतं
+        val refresh = object : Runnable {
+            override fun run() {
+                button.text = if (isLocked()) "🔒" else "🔓"
+                button.postDelayed(this, 1000L)
+            }
+        }
+        button.post(refresh)
+        addContentView(button, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.END
+        ).apply { setMargins(0, 36.dp(), 8.dp(), 0) })
+    }
+
+    private fun askParentToUnlock() {
+        val a = (6..9).random()
+        val b = (6..9).random()
+        val input = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("फक्त मोठ्यांसाठी: $a × $b = ?")
+            .setView(input)
+            .setPositiveButton("Unlock") { _, _ ->
+                if (input.text.toString().toIntOrNull() == a * b) try { stopLockTask() } catch (_: Exception) { }
+            }
+            .setNegativeButton("रद्द", null)
+            .show()
     }
 
     private fun saveFamilyList(list: List<FamilyMember>) {
