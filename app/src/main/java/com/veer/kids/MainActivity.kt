@@ -321,56 +321,56 @@ class MainActivity : Activity() {
             "🎁",
             "हर्षा आत्याचं सरप्राईज",
             "Harsha Attya's Surprise",
-            "आज वीर खूप खुश होता! कारण लाडकी हर्षा आत्या वीरसाठी गोड खाऊ आणि सुंदर खेळणी घेऊन आली! हर्षा आत्याने वीरला खूप लाड केले आणि आई सीमा, बाबा प्रथमेश व धानीसोबत सर्वांनी छान मज्जा केली!",
-            "Veer was super happy today! Loving Harsha Attya brought yummy treats and fun toys for Veer! Harsha Attya hugged Veer and everyone, Mom Seema, Dad Prathamesh, and Dhani had a wonderful time together!",
+            "आज वीर खूप खुश होता! कारण लाडकी हर्षा आत्या वीरसाठी गोड खाऊ आणि सुंदर खेळणी घेऊन आली! हर्षा आत्याने वीरला खूप लाड केले आणि मम्मी, पप्पा व धानीसोबत सर्वांनी छान मज्जा केली!",
+            "Veer was super happy today! Loving Harsha Attya brought yummy treats and fun toys for Veer! Harsha Attya hugged Veer and everyone, Mummy, Pappa, and Dhani had a wonderful time together!",
             "#FFE4E6"
         ),
         StoryItem(
             "🎈",
             "वीर आणि धानीची मज्जा",
             "Veer and Dhani's Fun",
-            "रविवारचा दिवस होता! वीरच्या घरी गोड धानी ताई आली! वीर आणि धानीने मिळून रंगीत फुगे उडवले आणि खेळण्यांचा मोठा किल्ला बनवला. आई सीमाने दोघांनाही गोड खाऊ दिला आणि छान गाणी गायली!",
-            "It was a happy Sunday! Sweet Dhani came to Veer's home! Veer and Dhani played with colorful balloons and built a big toy castle. Mom Seema gave them yummy treats and sang lovely songs!",
+            "रविवारचा दिवस होता! वीरच्या घरी गोड धानी ताई आली! वीर आणि धानीने मिळून रंगीत फुगे उडवले आणि खेळण्यांचा मोठा किल्ला बनवला. मम्मीने दोघांनाही गोड खाऊ दिला आणि छान गाणी गायली!",
+            "It was a happy Sunday! Sweet Dhani came to Veer's home! Veer and Dhani played with colorful balloons and built a big toy castle. Mummy gave them yummy treats and sang lovely songs!",
             "#FFEDD5"
         ),
         StoryItem(
             "🌴",
             "वीर आणि श्रीवर्धनचा समुद्र",
             "Veer's Trip to Shrivardhan",
-            "सुट्टीमध्ये छोटा वीर, आई सीमा आणि बाबा प्रथमेश आपल्या गावी भट्टीचा माळ, श्रीवर्धन, रायगडला गेले! तिथे निळा निळा समुद्र, मऊ वाळूचे किल्ले आणि उंच नारळाची झाडे होती. वीरने वाळूत सुंदर किल्ला बनवला आणि गोड नारळपाणी प्यायले!",
-            "During holidays, little Veer, Mom Seema and Dad Prathamesh went to their village Bhatti Cha Mal in Shrivardhan, Raigad! There was a big blue sea, tall coconut trees, and soft sand. Veer built a sand castle and drank sweet coconut water!",
+            "सुट्टीमध्ये छोटा वीर, मम्मी आणि पप्पा आपल्या गावी भट्टीचा माळ, श्रीवर्धन, रायगडला गेले! तिथे निळा निळा समुद्र, मऊ वाळूचे किल्ले आणि उंच नारळाची झाडे होती. वीरने वाळूत सुंदर किल्ला बनवला आणि गोड नारळपाणी प्यायले!",
+            "During holidays, little Veer, Mummy and Pappa went to their village Bhatti Cha Mal in Shrivardhan, Raigad! There was a big blue sea, tall coconut trees, and soft sand. Veer built a sand castle and drank sweet coconut water!",
             "#A7F3D0"
         ),
         StoryItem(
             "🐰",
             "वीर आणि छोटा ससा",
             "Veer and Little Rabbit",
-            "एक होता आपला छोटा वीर प्रथमेश गोगरकर आणि त्याचा मित्र मोती ससा. आई सीमाने वीरला छान खाऊ दिला आणि वीर मोती ससासोबत हिरव्या बागेत खेळायला गेला. मोती टुणटुण उड्या मारत होता आणि वीर खदखदून हसत होता!",
-            "Once upon a time, little Veer Prathamesh Gogarkar went to the green garden with his friend Moti Rabbit. Mom Seema gave Veer a yummy snack. Moti hopped around happily and Veer laughed with joy!",
+            "एक होता आपला छोटा वीर प्रथमेश गोगरकर आणि त्याचा मित्र मोती ससा. मम्मीने वीरला छान खाऊ दिला आणि वीर मोती ससासोबत हिरव्या बागेत खेळायला गेला. मोती टुणटुण उड्या मारत होता आणि वीर खदखदून हसत होता!",
+            "Once upon a time, little Veer Prathamesh Gogarkar went to the green garden with his friend Moti Rabbit. Mummy gave Veer a yummy snack. Moti hopped around happily and Veer laughed with joy!",
             "#FCE7F3"
         ),
         StoryItem(
             "🚂",
             "बाबा आणि वीरची रेल्वे",
             "Dad and Veer's Magic Train",
-            "एक दिवस बाबा प्रथमेशने वीरसाठी एक जादूची छुक-छुक रेल्वे आणली. वीर त्या रेल्वेचा ड्रायव्हर झाला! पों पों भोंपू वाजवत रेल्वे भांडुपपासून श्रीवर्धनपर्यंत डोंगरातून, नदीवरून गेली. त्यात आई सीमा, बाबा प्रथमेश, हर्षा आत्या, धानी आणि हत्ती दादा पण बसले होते!",
-            "One day, Dad Prathamesh brought a magic choo-choo train for Veer. Veer became the happy driver! Going beep beep, the train traveled from Bhandup to Shrivardhan with Mom Seema, Dad Prathamesh, Harsha Attya, Dhani, and Baby Elephant!",
+            "एक दिवस पप्पांनी वीरसाठी एक जादूची छुक-छुक रेल्वे आणली. वीर त्या रेल्वेचा ड्रायव्हर झाला! पों पों भोंपू वाजवत रेल्वे भांडुपपासून श्रीवर्धनपर्यंत डोंगरातून, नदीवरून गेली. त्यात मम्मी, पप्पा, हर्षा आत्या, धानी आणि हत्ती दादा पण बसले होते!",
+            "One day, Pappa brought a magic choo-choo train for Veer. Veer became the happy driver! Going beep beep, the train traveled from Bhandup to Shrivardhan with Mummy, Pappa, Harsha Attya, Dhani, and Baby Elephant!",
             "#DBEAFE"
         ),
         StoryItem(
             "🐘",
             "वीर आणि हत्ती दादा",
             "Veer and Baby Elephant",
-            "सकाळी सकाळी वीरच्या अंगणात एक गोड हत्ती दादा आला. वीरने आई सीमाला आणि धानीला बोलावून आणले! हत्ती दादाने सोंडेत थंडगार पाणी घेतले आणि फुलांवर फवारले. मग हत्ती दादाने वीरला पाठीवर बसवून बागेची सफर घडवली!",
-            "One morning, a cute elephant came to Veer's garden. Veer called Mom Seema and Dhani to come and see! The elephant sprayed cool water on the flowers and gave Veer a fun ride!",
+            "सकाळी सकाळी वीरच्या अंगणात एक गोड हत्ती दादा आला. वीरने मम्मीला आणि धानीला बोलावून आणले! हत्ती दादाने सोंडेत थंडगार पाणी घेतले आणि फुलांवर फवारले. मग हत्ती दादाने वीरला पाठीवर बसवून बागेची सफर घडवली!",
+            "One morning, a cute elephant came to Veer's garden. Veer called Mummy and Dhani to come and see! The elephant sprayed cool water on the flowers and gave Veer a fun ride!",
             "#D1FAE5"
         ),
         StoryItem(
             "🌙",
             "वीर, आई-बाबा आणि चांदोबा",
             "Veer, Mom-Dad & the Moon",
-            "रात्र झाली, आकाशात चमकणारे तारे आले. आई सीमा आणि बाबा प्रथमेशसोबत वीर खिडकीतून चांदोबा मामाकडे पाहत होता. चांदोबा मामा हळूच हसला आणि म्हणाला, शुभरात्री बाळ वीर, आता मस्त गोड झोप घे!",
-            "It was night and bright stars twinkled in the sky. Veer looked at the smiling moon with Mom Seema and Dad Prathamesh. The moon whispered softly, Good night sweet Veer, sleep tight!",
+            "रात्र झाली, आकाशात चमकणारे तारे आले. मम्मी आणि पप्पांसोबत वीर खिडकीतून चांदोबा मामाकडे पाहत होता. चांदोबा मामा हळूच हसला आणि म्हणाला, शुभरात्री बाळ वीर, आता मस्त गोड झोप घे!",
+            "It was night and bright stars twinkled in the sky. Veer looked at the smiling moon with Mummy and Pappa. The moon whispered softly, Good night sweet Veer, sleep tight!",
             "#E0E7FF"
         )
     )
@@ -510,7 +510,7 @@ class MainActivity : Activity() {
         })
 
         titleCol.addView(TextView(this).apply {
-            text = "वीर • आई सीमा ❤️ बाबा प्रथमेश"
+            text = "वीर • मम्मी ❤️ पप्पा"
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#DB2777"))
@@ -1301,7 +1301,7 @@ class MainActivity : Activity() {
             ),
             LearnCard(
                 "❤️",
-                "आई सीमा\nबाबा प्रथमेश",
+                "मम्मी\nपप्पा",
                 "माझ्या आईचं नाव सीमा आणि बाबांचं नाव प्रथमेश आहे!",
                 "My mommy's name is Seema and daddy's name is Prathamesh!",
                 "#FECACA",
@@ -1356,9 +1356,9 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     speak(
                         if (isEnglish) {
-                            "Hello! I am Veer Prathamesh Gogarkar with my loving Mommy Seema and Daddy Prathamesh!"
+                            "Hello! I am Veer Prathamesh Gogarkar with my loving Mummy and Pappa!"
                         } else {
-                            "नमस्कार! मी वीर प्रथमेश गोगरकर! ही माझी लाडकी आई सीमा आणि बाबा प्रथमेश!"
+                            "नमस्कार! मी वीर प्रथमेश गोगरकर! ही माझी लाडकी मम्मी आणि पप्पा!"
                         }
                     )
                 }
@@ -1372,7 +1372,7 @@ class MainActivity : Activity() {
                 )
             })
             bannerCard.addView(TextView(this).apply {
-                text = if (isEnglish) "Veer, Mommy Seema ❤️ Daddy Prathamesh" else "वीर, आई सीमा ❤️ बाबा प्रथमेश"
+                text = if (isEnglish) "Veer, Mummy ❤️ Pappa" else "वीर, मम्मी ❤️ पप्पा"
                 textSize = 13f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#1E3A8A"))
@@ -1483,6 +1483,15 @@ class MainActivity : Activity() {
         return list
     }
 
+    // बोलताना वापरायची नावं
+    private fun spokenName(m: FamilyMember): String = when (m.id) {
+        "m_seema" -> if (isEnglish) "Mummy" else "मम्मी"
+        "m_prathamesh" -> if (isEnglish) "Pappa" else "पप्पा"
+        "m_harsha" -> if (isEnglish) "Harsha Attya" else "हर्षा आत्या"
+        "m_jui" -> if (isEnglish) "Jui Attya" else "जुई आत्या"
+        else -> m.name.substringBefore(" (")
+    }
+
     private fun saveFamilyList(list: List<FamilyMember>) {
         val arr = JSONArray()
         for (m in list) {
@@ -1575,9 +1584,9 @@ class MainActivity : Activity() {
                             }
                             setOnClickListener {
                                 val speech = if (isEnglish) {
-                                    "This is Veer's ${member.relation}, ${member.name}!"
+                                    "This is ${spokenName(member)}!"
                                 } else {
-                                    "${member.name}! वीरचे लाडके ${member.relation}!"
+                                    "ही आहे वीरची लाडकी ${spokenName(member)}!".takeIf { member.id in listOf("m_seema", "m_harsha", "m_jui") } ?: "हे आहेत वीरचे लाडके ${spokenName(member)}!"
                                 }
                                 speak(speech)
                             }
@@ -2549,7 +2558,7 @@ class MainActivity : Activity() {
         root.addView(gridHolder)
 
         fun ask(m: FamilyMember) {
-            speak(if (isEnglish) "Veer, where is ${m.name}?" else "वीर, ${m.name} कुठे आहेत? टच कर बरं!")
+            speak(if (isEnglish) "Veer, where is ${spokenName(m)}?" else "वीर, ${spokenName(m)} कुठे आहे? टच कर बरं!")
         }
 
         fun renderRound(excludeId: String?) {
@@ -2589,11 +2598,11 @@ class MainActivity : Activity() {
                                 if (m.id == target.id) {
                                     fText.text = if (isEnglish) "🎉 Yes! ${m.name}! +1 ⭐" else "🎉 शाब्बास वीर! ${m.name}! +१ ⭐"
                                     awardStar()
-                                    speak(if (isEnglish) "Great job Veer! That is ${m.name}!" else "शाब्बास वीर! हे ${m.name} आहेत!")
+                                    speak(if (isEnglish) "Great job Veer! That is ${spokenName(m)}!" else "शाब्बास वीर! बरोबर, ${spokenName(m)}!")
                                     postDelayed({ if (currentTab == 3 && currentPlaySubTab == 2) renderRound(target.id) }, 2200)
                                 } else {
                                     fText.text = if (isEnglish) "Try again Veer! 😊" else "पुन्हा प्रयत्न कर वीर! 😊"
-                                    speak(if (isEnglish) "That is ${m.name}! Let's find ${target.name}!" else "हे ${m.name} आहेत! चल, ${target.name} शोधूया!")
+                                    speak(if (isEnglish) "That is ${spokenName(m)}! Let's find ${spokenName(target)}!" else "हे तर ${spokenName(m)}! चल, ${spokenName(target)} शोधूया!")
                                 }
                             }
                         }
