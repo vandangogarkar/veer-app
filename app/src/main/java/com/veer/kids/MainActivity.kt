@@ -891,9 +891,17 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
+    private fun speakEnglish(text: String) {
+        if (!isTtsReady) return
+        stopAllAudio()
+        tts?.language = java.util.Locale("en", "IN")
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "month")
+    }
+
     private fun speak(text: String) {
         if (!isTtsReady) return
         try {
+            applyTtsLanguage()
             tts?.setSpeechRate(0.90f)
             tts?.setPitch(1.08f)
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "veer_${System.currentTimeMillis()}")
@@ -1883,6 +1891,42 @@ class MainActivity : Activity() {
 
     private val birdEmojis = setOf("🦜", "🦚", "🐓", "🐦", "🦆", "🦉")
 
+    private val foodCards by lazy { listOf(
+        LearnCard("🥟", "मोदक • Modak", "हा मोदक! बाप्पाचा आवडता खाऊ!", "This is a Modak!", "#FEF9C3"),
+        LearnCard("🫓", "पुरणपोळी • Puran Poli", "ही गोड पुरणपोळी!", "This is Puran Poli!", "#FFEDD5"),
+        LearnCard("🟠", "लाडू • Ladoo", "हा गोल गोल लाडू!", "This is a Ladoo!", "#FED7AA"),
+        LearnCard("🍔", "वडापाव • Vada Pav", "हा वडापाव!", "This is Vada Pav!", "#FECACA"),
+        LearnCard("🍛", "पोहे • Poha", "हे गरम गरम पोहे!", "This is Poha!", "#FEF08A"),
+        LearnCard("🥨", "जिलेबी • Jalebi", "ही गोड जिलेबी!", "This is Jalebi!", "#FDE68A"),
+        LearnCard("🥛", "दूध • Milk", "हे दूध! दूध पी बाळा!", "This is Milk!", "#E0F2FE"),
+        LearnCard("🍲", "वरण भात • Dal Rice", "हा वरण भात!", "This is Dal Rice!", "#DCFCE7")
+    ) }
+
+    private val weekCards by lazy { listOf(
+        LearnCard("📅", "सोमवार", "आज सोमवार!", "Monday!", "#FECACA"),
+        LearnCard("📅", "मंगळवार", "आज मंगळवार!", "Tuesday!", "#FFEDD5"),
+        LearnCard("📅", "बुधवार", "आज बुधवार!", "Wednesday!", "#FEF9C3"),
+        LearnCard("📅", "गुरुवार", "आज गुरुवार!", "Thursday!", "#DCFCE7"),
+        LearnCard("📅", "शुक्रवार", "आज शुक्रवार!", "Friday!", "#DBEAFE"),
+        LearnCard("📅", "शनिवार", "आज शनिवार!", "Saturday!", "#EDE9FE"),
+        LearnCard("📅", "रविवार", "आज रविवार!", "Sunday!", "#FCE7F3")
+    ) }
+
+    private val monthCards by lazy { listOf(
+        LearnCard("🗓️", "1 • January", "January", "January", "#FECACA"),
+        LearnCard("🗓️", "2 • February", "February", "February", "#FFEDD5"),
+        LearnCard("🗓️", "3 • March", "March", "March", "#FEF9C3"),
+        LearnCard("🗓️", "4 • April", "April", "April", "#DCFCE7"),
+        LearnCard("🗓️", "5 • May", "May", "May", "#DBEAFE"),
+        LearnCard("🗓️", "6 • June", "June", "June", "#EDE9FE"),
+        LearnCard("🗓️", "7 • July", "July", "July", "#FCE7F3"),
+        LearnCard("🗓️", "8 • August", "August", "August", "#FECACA"),
+        LearnCard("🗓️", "9 • September", "September", "September", "#FFEDD5"),
+        LearnCard("🗓️", "10 • October", "October", "October", "#FEF9C3"),
+        LearnCard("🗓️", "11 • November", "November", "November", "#DCFCE7"),
+        LearnCard("🗓️", "12 • December", "December", "December", "#DBEAFE")
+    ) }
+
     private val otherEmojis = setOf("🦋", "🚗", "🚂", "🌸", "🌙")
 
     // res/drawable-nodpi मध्ये pic_*.jpg असेल तर खरा फोटो दाखवतो
@@ -1918,6 +1962,14 @@ class MainActivity : Activity() {
             "🌸" -> "pic_flower"
             "🐑" -> "pic_sheep"
             "🐸" -> "pic_frog"
+            "🥟" -> "pic_modak"
+            "🫓" -> "pic_puranpoli"
+            "🟠" -> "pic_ladoo"
+            "🍔" -> "pic_vadapav"
+            "🍛" -> "pic_poha"
+            "🥨" -> "pic_jalebi"
+            "🥛" -> "pic_milk"
+            "🍲" -> "pic_varanbhat"
             "🦁" -> "pic_lion"
             "🐘" -> "pic_elephant"
             "🐶" -> "pic_dog"
@@ -1978,12 +2030,15 @@ class MainActivity : Activity() {
             Pair(if (isEnglish) "🔤 A B C" else "🔤 अ आ इ", 1),
             Pair(if (isEnglish) "🔢 1 2 3" else "🔢 १ २ ३", 2),
             Pair(if (isEnglish) "🌟 VEER spelling" else "🌟 वीर नाव शिकू", 6),
-            Pair(if (isEnglish) "❤️ Whose Veer?" else "❤️ वीर कोणाचा?", 7)
+            Pair(if (isEnglish) "❤️ Whose Veer?" else "❤️ वीर कोणाचा?", 7),
+            Pair(if (isEnglish) "🥟 Food" else "🥟 खाऊ ओळखा", 8),
+            Pair(if (isEnglish) "📅 Days" else "📅 वार", 9),
+            Pair("🗓️ Months", 10)
         )
 
         // तीन-तीन टॅबच्या दोन ओळी
         subRow.orientation = LinearLayout.VERTICAL
-        val tabRows = List(3) { LinearLayout(this).apply {
+        val tabRows = List(4) { LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 2.dp(), 0, 2.dp())
         } }
@@ -2020,6 +2075,9 @@ class MainActivity : Activity() {
             2 -> numberCards
             3 -> animalCards.filter { it.emoji in otherEmojis }
             4 -> fruitCards
+            8 -> foodCards
+            9 -> weekCards
+            10 -> monthCards
             5 -> animalCards.filter { it.emoji in birdEmojis }
             else -> animalCards.filterNot { it.emoji in otherEmojis || it.emoji in birdEmojis || it.emoji == "🍎" || it.emoji == "🍌" }
         }
@@ -2232,7 +2290,8 @@ class MainActivity : Activity() {
                             }
                             // खरे आवाज फक्त प्राणी आणि पक्षी टॅबमध्ये
                             val animalTab = currentTab == 2 && (currentLearnSubTab == 0 || currentLearnSubTab == 5)
-                            if (!(animalTab && playAnimalSound(card.emoji))) speak(if (isEnglish) card.enSpeech else card.mrSpeech)
+                            if (currentTab == 2 && currentLearnSubTab == 10) speakEnglish(card.enSpeech)
+                            else if (!(animalTab && playAnimalSound(card.emoji))) speak(if (isEnglish) card.enSpeech else card.mrSpeech)
                         }
                         if (card.photoKey != null) {
                             setOnLongClickListener {
