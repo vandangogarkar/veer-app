@@ -2776,7 +2776,7 @@ class MainActivity : Activity() {
             val options = (listOf(target) + family.filter { it.id != target.id }.shuffled().take(3)).shuffled()
 
             promptHolder.removeAllViews()
-            val promptStr = if (isEnglish) "Veer, where is ${target.name}?" else "वीर, ${target.name} कुठे आहेत?"
+            val promptStr = if (isEnglish) "Veer, where is ${spokenName(target)}?" else "वीर, ${spokenName(target)} कुठे आहे?"
             val (box, _, fText) = makeQuizHeader(
                 promptStr,
                 if (isEnglish) "Find the photo!" else "ओळख पाहू कोण आहे?"
@@ -2805,7 +2805,7 @@ class MainActivity : Activity() {
                             setOnClickListener {
                                 animatePop(this)
                                 if (m.id == target.id) {
-                                    fText.text = if (isEnglish) "🎉 Yes! ${m.name}! +1 ⭐" else "🎉 शाब्बास वीर! ${m.name}! +१ ⭐"
+                                    fText.text = if (isEnglish) "🎉 Yes! ${spokenName(m)}! +1 ⭐" else "🎉 शाब्बास वीर! ${spokenName(m)}! +१ ⭐"
                                     awardStar()
                                     speak(if (isEnglish) "Great job Veer! That is ${spokenName(m)}!" else "शाब्बास वीर! बरोबर, ${spokenName(m)}!")
                                     postDelayed({ if (currentTab == 3 && currentPlaySubTab == 2) renderRound(target.id) }, 2200)
